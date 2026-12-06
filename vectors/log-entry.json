@@ -1,0 +1,44 @@
+{
+  "about": "The Public Log's test vector (docs/protocol.md, v2 section 4): a Log Entry, its canonical JSON and Entry Hash, then two Log Days, the one that holds it and an empty one after it, each with its canonical JSON and Fingerprint. Every hash is SHA-256, lowercase hex, of the UTF-8 bytes of the canonical JSON.",
+  "gameId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "entry": {
+    "game": "ffe054fe7ae0cb6dc65c3af9b61d5209f439851db43d0ba5997337df154668eb",
+    "timeControl": {
+      "kind": "correspondence",
+      "days": 3
+    },
+    "moves": [
+      "e2e4",
+      "e7e5",
+      "d1h5"
+    ],
+    "days": [
+      1,
+      1,
+      2
+    ],
+    "endDay": 3,
+    "ending": "resignation",
+    "result": "1-0"
+  },
+  "canonical": "{\"game\":\"ffe054fe7ae0cb6dc65c3af9b61d5209f439851db43d0ba5997337df154668eb\",\"timeControl\":{\"kind\":\"correspondence\",\"days\":3},\"moves\":[\"e2e4\",\"e7e5\",\"d1h5\"],\"days\":[1,1,2],\"endDay\":3,\"ending\":\"resignation\",\"result\":\"1-0\"}",
+  "h": "f7b3d7728729b22f8d8fa2ec956a5a47292e9bfd868a2c6dc449b8073841df14",
+  "days": [
+    {
+      "day": "2026-12-05",
+      "prev": "0000000000000000000000000000000000000000000000000000000000000000",
+      "entries": [
+        "f7b3d7728729b22f8d8fa2ec956a5a47292e9bfd868a2c6dc449b8073841df14"
+      ],
+      "canonical": "{\"day\":\"2026-12-05\",\"prev\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"entries\":[\"f7b3d7728729b22f8d8fa2ec956a5a47292e9bfd868a2c6dc449b8073841df14\"]}",
+      "fingerprint": "dc7696ad4439fdef27da087225cf1d75edd0e3996db986ff05ae687f59669ad6"
+    },
+    {
+      "day": "2026-12-06",
+      "prev": "dc7696ad4439fdef27da087225cf1d75edd0e3996db986ff05ae687f59669ad6",
+      "entries": [],
+      "canonical": "{\"day\":\"2026-12-06\",\"prev\":\"dc7696ad4439fdef27da087225cf1d75edd0e3996db986ff05ae687f59669ad6\",\"entries\":[]}",
+      "fingerprint": "e50652efefa24c781e9be7858ee183204c3126bf2309c72bc9b893d91237e4d5"
+    }
+  ]
+}

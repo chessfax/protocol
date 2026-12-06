@@ -12,7 +12,7 @@ because about thirty files link to it there; it moves here if the relay moves to
 |---|---|---|
 | `eff_short_wordlist_1.txt` | The EFF short word list 1 (CC BY 4.0, NOTICE), unchanged: the source of the Log code's words. The phone ships a copy in `tool/src/main/assets/logcode/`, the page serves one from `relay/public/`, and both are checked byte-identical to this file. | `LogCodeTest`, `scripts/relay-page-test.mjs`, `scripts/boundary-check.sh` |
 | `vectors/digest.json` | FENs, their canonical FEN and the digest two phones compare. | `DigestTest` |
-| `vectors/log-entry.json` | The Public Log's test vector: a Log Entry, its canonical JSON and Entry Hash, two Log Days and their Fingerprints. | `relay/test/v2/log.test.ts`, `scripts/verify-log.mjs --self-test`, `scripts/relay-page-test.mjs` |
+| `vectors/log-entry.json` | The Public Log's test vector: a Log Entry, its canonical JSON and Entry Hash, two Log Days with their counts, Merkle roots and Fingerprints. | `relay/test/v2/log.test.ts`, `scripts/verify-log.mjs --self-test`, `scripts/relay-page-test.mjs` |
 | `vectors/log-code.json` | Log codes: Game ids, the numbers on the way, the word indices and the three words, and the edge cases. | `LogCodeTest`, `scripts/relay-page-test.mjs` |
 | `limits.json` | The largest WebSocket message and the presence timeout. | `ProtocolTest`, `relay/test/v2/community.test.ts` (against `relay/src/protocol.ts`) |
 | `commons.json` | The Commons' address, the one the Tool ships. | `BoundaryTest` (against `RelayConfig.URL`), `relay/test/v2/community.test.ts` (against `wrangler.jsonc`) |

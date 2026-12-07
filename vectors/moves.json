@@ -137,7 +137,7 @@
       }
     },
     {
-      "name": "chessprogramming.org position 4: promotions with and without capture",
+      "name": "chessprogramming.org position 4: White in check, castling rights for Black only",
       "fen": "r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1",
       "canonicalFen": "r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1",
       "digest": "b224151e0f92f6488e60e7a352d39e7fc4dc55e12c65143a9acc93f5e4911198",
@@ -151,7 +151,7 @@
       }
     },
     {
-      "name": "chessprogramming.org position 5: a promotion by capture that gives check",
+      "name": "chessprogramming.org position 5: a promotion by capture",
       "fen": "rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8",
       "canonicalFen": "rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8",
       "digest": "5842783c4250b9ac30f0f1dcecc16f4d098498609163bad7d3d3c65ed41852fb",
@@ -271,7 +271,21 @@
       }
     },
     {
-      "name": "castling: the king may not pass through an attacked square",
+      "name": "checkmate: no legal Moves",
+      "fen": "rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3",
+      "canonicalFen": "rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3",
+      "digest": "23ff3b6bfe6931fbff0ea255b6271107bbec4f914d198115b87c87ffc0950f43",
+      "moves": {}
+    },
+    {
+      "name": "stalemate: no legal Moves",
+      "fen": "7k/5Q2/6K1/8/8/8/8/8 b - - 0 1",
+      "canonicalFen": "7k/5Q2/6K1/8/8/8/8/8 b - - 0 1",
+      "digest": "e24ed4be6c8ff6863c9b20d7956a1405a3ef59f9147d5fca23d20e3a8cfb42f9",
+      "moves": {}
+    },
+    {
+      "name": "castling on both wings for both sides, nothing attacked: White to move",
       "fen": "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1",
       "canonicalFen": "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1",
       "digest": "12c57dceb24e61bd333dbf607f8057e6bd9549c3546be143693929582386d563",
@@ -305,7 +319,41 @@
       }
     },
     {
-      "name": "castling: f1 is attacked, so no kingside castling",
+      "name": "castling on both wings for both sides, nothing attacked: Black to move",
+      "fen": "r3k2r/8/8/8/8/8/8/R3K2R b KQkq - 0 1",
+      "canonicalFen": "r3k2r/8/8/8/8/8/8/R3K2R b KQkq - 0 1",
+      "digest": "a7282da7ee0d6e5beb6f37f73ec19f169e1ca59f84e987bc727776a974c506a5",
+      "moves": {
+        "a8a1": "Rxa1+",
+        "a8a2": "Ra2",
+        "a8a3": "Ra3",
+        "a8a4": "Ra4",
+        "a8a5": "Ra5",
+        "a8a6": "Ra6",
+        "a8a7": "Ra7",
+        "a8b8": "Rb8",
+        "a8c8": "Rc8",
+        "a8d8": "Rd8",
+        "e8c8": "O-O-O",
+        "e8d7": "Kd7",
+        "e8d8": "Kd8",
+        "e8e7": "Ke7",
+        "e8f7": "Kf7",
+        "e8f8": "Kf8",
+        "e8g8": "O-O",
+        "h8f8": "Rf8",
+        "h8g8": "Rg8",
+        "h8h1": "Rxh1+",
+        "h8h2": "Rh2",
+        "h8h3": "Rh3",
+        "h8h4": "Rh4",
+        "h8h5": "Rh5",
+        "h8h6": "Rh6",
+        "h8h7": "Rh7"
+      }
+    },
+    {
+      "name": "castling: White's king may not pass through f1",
       "fen": "4k3/8/8/8/8/8/5r2/R3K2R w KQ - 0 1",
       "canonicalFen": "4k3/8/8/8/8/8/5r2/R3K2R w KQ - 0 1",
       "digest": "d012b4cfc048cec50ffdc9e9afe6a1aabfdfc73f1363c85041b5f9a07538a525",
@@ -335,7 +383,97 @@
       }
     },
     {
-      "name": "castling: b1 is attacked, queenside castling is still legal",
+      "name": "castling: White's king may not land on g1",
+      "fen": "4k3/8/8/8/8/8/6r1/R3K2R w KQ - 0 1",
+      "canonicalFen": "4k3/8/8/8/8/8/6r1/R3K2R w KQ - 0 1",
+      "digest": "1441c0e744efa12d5080f7de9c66f297089f1afc56c2ff00e2a828c9ebcbde04",
+      "moves": {
+        "a1a2": "Ra2",
+        "a1a3": "Ra3",
+        "a1a4": "Ra4",
+        "a1a5": "Ra5",
+        "a1a6": "Ra6",
+        "a1a7": "Ra7",
+        "a1a8": "Ra8+",
+        "a1b1": "Rb1",
+        "a1c1": "Rc1",
+        "a1d1": "Rd1",
+        "e1c1": "O-O-O",
+        "e1d1": "Kd1",
+        "e1f1": "Kf1",
+        "h1f1": "Rf1",
+        "h1g1": "Rg1",
+        "h1h2": "Rh2",
+        "h1h3": "Rh3",
+        "h1h4": "Rh4",
+        "h1h5": "Rh5",
+        "h1h6": "Rh6",
+        "h1h7": "Rh7",
+        "h1h8": "Rh8+"
+      }
+    },
+    {
+      "name": "castling: White's king may not pass through d1",
+      "fen": "4k3/8/8/8/8/8/3r4/R3K2R w KQ - 0 1",
+      "canonicalFen": "4k3/8/8/8/8/8/3r4/R3K2R w KQ - 0 1",
+      "digest": "9677f7d431a888edecd89e00da90c6691a2103e0aee7dab44e6752debe35959f",
+      "moves": {
+        "a1a2": "Ra2",
+        "a1a3": "Ra3",
+        "a1a4": "Ra4",
+        "a1a5": "Ra5",
+        "a1a6": "Ra6",
+        "a1a7": "Ra7",
+        "a1a8": "Ra8+",
+        "a1b1": "Rb1",
+        "a1c1": "Rc1",
+        "a1d1": "Rd1",
+        "e1d2": "Kxd2",
+        "e1f1": "Kf1",
+        "e1g1": "O-O",
+        "h1f1": "Rf1",
+        "h1g1": "Rg1",
+        "h1h2": "Rh2",
+        "h1h3": "Rh3",
+        "h1h4": "Rh4",
+        "h1h5": "Rh5",
+        "h1h6": "Rh6",
+        "h1h7": "Rh7",
+        "h1h8": "Rh8+"
+      }
+    },
+    {
+      "name": "castling: White's king may not land on c1",
+      "fen": "4k3/8/8/8/8/8/2r5/R3K2R w KQ - 0 1",
+      "canonicalFen": "4k3/8/8/8/8/8/2r5/R3K2R w KQ - 0 1",
+      "digest": "2e13ef7433103408a064faba5f2c9befde2b7ed7c5ab10349a2dea094493a3a3",
+      "moves": {
+        "a1a2": "Ra2",
+        "a1a3": "Ra3",
+        "a1a4": "Ra4",
+        "a1a5": "Ra5",
+        "a1a6": "Ra6",
+        "a1a7": "Ra7",
+        "a1a8": "Ra8+",
+        "a1b1": "Rb1",
+        "a1c1": "Rc1",
+        "a1d1": "Rd1",
+        "e1d1": "Kd1",
+        "e1f1": "Kf1",
+        "e1g1": "O-O",
+        "h1f1": "Rf1",
+        "h1g1": "Rg1",
+        "h1h2": "Rh2",
+        "h1h3": "Rh3",
+        "h1h4": "Rh4",
+        "h1h5": "Rh5",
+        "h1h6": "Rh6",
+        "h1h7": "Rh7",
+        "h1h8": "Rh8+"
+      }
+    },
+    {
+      "name": "castling: b1 is attacked, White's queenside castling is still legal",
       "fen": "4k3/8/8/8/8/8/1r6/R3K2R w KQ - 0 1",
       "canonicalFen": "4k3/8/8/8/8/8/1r6/R3K2R w KQ - 0 1",
       "digest": "fdfbe37f8856103042a14605e3316d3f29580a8b0821462a1f34d922e0169d23",
@@ -366,7 +504,7 @@
       }
     },
     {
-      "name": "castling: not out of check",
+      "name": "castling: White may not castle out of check",
       "fen": "4k3/8/8/8/8/8/4r3/R3K2R w KQ - 0 1",
       "canonicalFen": "4k3/8/8/8/8/8/4r3/R3K2R w KQ - 0 1",
       "digest": "581cbfec6d7ffb760b39c2f072a2571ee399baf8acadbce4125d0cb7d5fb8286",
@@ -374,6 +512,175 @@
         "e1d1": "Kd1",
         "e1e2": "Kxe2",
         "e1f1": "Kf1"
+      }
+    },
+    {
+      "name": "castling: both White rooks attacked, both castlings legal",
+      "fen": "4k3/8/8/8/8/8/r6r/R3K2R w KQ - 0 1",
+      "canonicalFen": "4k3/8/8/8/8/8/r6r/R3K2R w KQ - 0 1",
+      "digest": "902d30d3256d8bb95024a6fd33c8147f3a4fdafa64c08ee1f2755b866fe94108",
+      "moves": {
+        "a1a2": "Rxa2",
+        "a1b1": "Rb1",
+        "a1c1": "Rc1",
+        "a1d1": "Rd1",
+        "e1c1": "O-O-O",
+        "e1d1": "Kd1",
+        "e1f1": "Kf1",
+        "e1g1": "O-O",
+        "h1f1": "Rf1",
+        "h1g1": "Rg1",
+        "h1h2": "Rxh2"
+      }
+    },
+    {
+      "name": "castling: Black's king may not pass through f8",
+      "fen": "r3k2r/5R2/8/8/8/8/8/4K3 b kq - 0 1",
+      "canonicalFen": "r3k2r/5R2/8/8/8/8/8/4K3 b kq - 0 1",
+      "digest": "2c5689d06866b07b08bf5744b76e7670b2d7b177423c5c4ac7cf3afb478cd422",
+      "moves": {
+        "a8a1": "Ra1+",
+        "a8a2": "Ra2",
+        "a8a3": "Ra3",
+        "a8a4": "Ra4",
+        "a8a5": "Ra5",
+        "a8a6": "Ra6",
+        "a8a7": "Ra7",
+        "a8b8": "Rb8",
+        "a8c8": "Rc8",
+        "a8d8": "Rd8",
+        "e8c8": "O-O-O",
+        "e8d8": "Kd8",
+        "e8f7": "Kxf7",
+        "h8f8": "Rf8",
+        "h8g8": "Rg8",
+        "h8h1": "Rh1+",
+        "h8h2": "Rh2",
+        "h8h3": "Rh3",
+        "h8h4": "Rh4",
+        "h8h5": "Rh5",
+        "h8h6": "Rh6",
+        "h8h7": "Rh7"
+      }
+    },
+    {
+      "name": "castling: Black's king may not land on g8",
+      "fen": "r3k2r/6R1/8/8/8/8/8/4K3 b kq - 0 1",
+      "canonicalFen": "r3k2r/6R1/8/8/8/8/8/4K3 b kq - 0 1",
+      "digest": "5d95a2e729054c244e910c3177f0a08ac94068c39dfc657b6d7b2310ce23a00e",
+      "moves": {
+        "a8a1": "Ra1+",
+        "a8a2": "Ra2",
+        "a8a3": "Ra3",
+        "a8a4": "Ra4",
+        "a8a5": "Ra5",
+        "a8a6": "Ra6",
+        "a8a7": "Ra7",
+        "a8b8": "Rb8",
+        "a8c8": "Rc8",
+        "a8d8": "Rd8",
+        "e8c8": "O-O-O",
+        "e8d8": "Kd8",
+        "e8f8": "Kf8",
+        "h8f8": "Rf8",
+        "h8g8": "Rg8",
+        "h8h1": "Rh1+",
+        "h8h2": "Rh2",
+        "h8h3": "Rh3",
+        "h8h4": "Rh4",
+        "h8h5": "Rh5",
+        "h8h6": "Rh6",
+        "h8h7": "Rh7"
+      }
+    },
+    {
+      "name": "castling: Black's king may not pass through d8",
+      "fen": "r3k2r/3R4/8/8/8/8/8/4K3 b kq - 0 1",
+      "canonicalFen": "r3k2r/3R4/8/8/8/8/8/4K3 b kq - 0 1",
+      "digest": "5e9e4638c55288577e5263a87e2e6511d31ccf8d6175dd9cded40c75d5ae028e",
+      "moves": {
+        "a8a1": "Ra1+",
+        "a8a2": "Ra2",
+        "a8a3": "Ra3",
+        "a8a4": "Ra4",
+        "a8a5": "Ra5",
+        "a8a6": "Ra6",
+        "a8a7": "Ra7",
+        "a8b8": "Rb8",
+        "a8c8": "Rc8",
+        "a8d8": "Rd8",
+        "e8d7": "Kxd7",
+        "e8f8": "Kf8",
+        "e8g8": "O-O",
+        "h8f8": "Rf8",
+        "h8g8": "Rg8",
+        "h8h1": "Rh1+",
+        "h8h2": "Rh2",
+        "h8h3": "Rh3",
+        "h8h4": "Rh4",
+        "h8h5": "Rh5",
+        "h8h6": "Rh6",
+        "h8h7": "Rh7"
+      }
+    },
+    {
+      "name": "castling: Black's king may not land on c8",
+      "fen": "r3k2r/2R5/8/8/8/8/8/4K3 b kq - 0 1",
+      "canonicalFen": "r3k2r/2R5/8/8/8/8/8/4K3 b kq - 0 1",
+      "digest": "a0bf437882d3feba3cd89114a0ee92e9cad8cd0ae30c6b9b05c68b5ab0160d65",
+      "moves": {
+        "a8a1": "Ra1+",
+        "a8a2": "Ra2",
+        "a8a3": "Ra3",
+        "a8a4": "Ra4",
+        "a8a5": "Ra5",
+        "a8a6": "Ra6",
+        "a8a7": "Ra7",
+        "a8b8": "Rb8",
+        "a8c8": "Rc8",
+        "a8d8": "Rd8",
+        "e8d8": "Kd8",
+        "e8f8": "Kf8",
+        "e8g8": "O-O",
+        "h8f8": "Rf8",
+        "h8g8": "Rg8",
+        "h8h1": "Rh1+",
+        "h8h2": "Rh2",
+        "h8h3": "Rh3",
+        "h8h4": "Rh4",
+        "h8h5": "Rh5",
+        "h8h6": "Rh6",
+        "h8h7": "Rh7"
+      }
+    },
+    {
+      "name": "castling: Black may not castle out of check",
+      "fen": "r3k2r/4R3/8/8/8/8/8/4K3 b kq - 0 1",
+      "canonicalFen": "r3k2r/4R3/8/8/8/8/8/4K3 b kq - 0 1",
+      "digest": "02f9f233b438abf5ac8717ebccccd7728d2aa45e6cd0bb10faaf9918127ced89",
+      "moves": {
+        "e8d8": "Kd8",
+        "e8e7": "Kxe7",
+        "e8f8": "Kf8"
+      }
+    },
+    {
+      "name": "castling: both Black rooks attacked, both castlings legal",
+      "fen": "r3k2r/R6R/8/8/8/8/8/4K3 b kq - 0 1",
+      "canonicalFen": "r3k2r/R6R/8/8/8/8/8/4K3 b kq - 0 1",
+      "digest": "edc9f43ce3f3bf7541b10687ea3caa80028f54a103536301677dd6c8e56f0b82",
+      "moves": {
+        "a8a7": "Rxa7",
+        "a8b8": "Rb8",
+        "a8c8": "Rc8",
+        "a8d8": "Rd8",
+        "e8c8": "O-O-O",
+        "e8d8": "Kd8",
+        "e8f8": "Kf8",
+        "e8g8": "O-O",
+        "h8f8": "Rf8",
+        "h8g8": "Rg8",
+        "h8h7": "Rxh7"
       }
     },
     {
@@ -407,6 +714,325 @@
         "h1h6": "Rh6",
         "h1h7": "Rh7",
         "h1h8": "Rh8+"
+      }
+    },
+    {
+      "name": "SAN: castling that gives check, White",
+      "fen": "5k2/8/8/8/8/8/8/4K2R w K - 0 1",
+      "canonicalFen": "5k2/8/8/8/8/8/8/4K2R w K - 0 1",
+      "digest": "9381165aa82764c5bb86b0af3a65ca73e5ccaa0941292a14a5c252e91d6975f7",
+      "moves": {
+        "e1d1": "Kd1",
+        "e1d2": "Kd2",
+        "e1e2": "Ke2",
+        "e1f1": "Kf1",
+        "e1f2": "Kf2",
+        "e1g1": "O-O+",
+        "h1f1": "Rf1+",
+        "h1g1": "Rg1",
+        "h1h2": "Rh2",
+        "h1h3": "Rh3",
+        "h1h4": "Rh4",
+        "h1h5": "Rh5",
+        "h1h6": "Rh6",
+        "h1h7": "Rh7",
+        "h1h8": "Rh8+"
+      }
+    },
+    {
+      "name": "SAN: castling that gives check, Black",
+      "fen": "4k2r/8/8/8/8/8/8/5K2 b k - 0 1",
+      "canonicalFen": "4k2r/8/8/8/8/8/8/5K2 b k - 0 1",
+      "digest": "4b0dfff7d944db97211808ed40aa1f30c5e16617ddaa7438c92d021ae4b1cfb4",
+      "moves": {
+        "e8d7": "Kd7",
+        "e8d8": "Kd8",
+        "e8e7": "Ke7",
+        "e8f7": "Kf7",
+        "e8f8": "Kf8",
+        "e8g8": "O-O+",
+        "h8f8": "Rf8+",
+        "h8g8": "Rg8",
+        "h8h1": "Rh1+",
+        "h8h2": "Rh2",
+        "h8h3": "Rh3",
+        "h8h4": "Rh4",
+        "h8h5": "Rh5",
+        "h8h6": "Rh6",
+        "h8h7": "Rh7"
+      }
+    },
+    {
+      "name": "SAN: castling that gives checkmate",
+      "fen": "2rkr3/2p1p3/8/8/8/8/8/R3K3 w Q - 0 1",
+      "canonicalFen": "2rkr3/2p1p3/8/8/8/8/8/R3K3 w Q - 0 1",
+      "digest": "969eab80262f0e506b2e28568d8be9b74fa519a7ba739f653ea138998ccc7db7",
+      "moves": {
+        "a1a2": "Ra2",
+        "a1a3": "Ra3",
+        "a1a4": "Ra4",
+        "a1a5": "Ra5",
+        "a1a6": "Ra6",
+        "a1a7": "Ra7",
+        "a1a8": "Ra8",
+        "a1b1": "Rb1",
+        "a1c1": "Rc1",
+        "a1d1": "Rd1#",
+        "e1c1": "O-O-O#",
+        "e1d1": "Kd1",
+        "e1d2": "Kd2",
+        "e1e2": "Ke2",
+        "e1f1": "Kf1",
+        "e1f2": "Kf2"
+      }
+    },
+    {
+      "name": "SAN: en passant that gives check",
+      "fen": "8/4k3/8/3pP3/8/8/8/4K3 w - d6 0 2",
+      "canonicalFen": "8/4k3/8/3pP3/8/8/8/4K3 w - d6 0 2",
+      "digest": "3b4d6bf2cce85cab94cdcd3397bf0d73f33faf8832d553ee5e68815386fccacb",
+      "moves": {
+        "e1d1": "Kd1",
+        "e1d2": "Kd2",
+        "e1e2": "Ke2",
+        "e1f1": "Kf1",
+        "e1f2": "Kf2",
+        "e5d6": "exd6+",
+        "e5e6": "e6"
+      }
+    },
+    {
+      "name": "SAN: en passant that uncovers a check by a bishop",
+      "fen": "8/6k1/8/3pP3/8/8/8/B3K3 w - d6 0 2",
+      "canonicalFen": "8/6k1/8/3pP3/8/8/8/B3K3 w - d6 0 2",
+      "digest": "4d9213833b02d1a0d5efd29f63d75f0bd04961dd98a5208a6f4e201194485113",
+      "moves": {
+        "a1b2": "Bb2",
+        "a1c3": "Bc3",
+        "a1d4": "Bd4",
+        "e1d1": "Kd1",
+        "e1d2": "Kd2",
+        "e1e2": "Ke2",
+        "e1f1": "Kf1",
+        "e1f2": "Kf2",
+        "e5d6": "exd6+",
+        "e5e6": "e6+"
+      }
+    },
+    {
+      "name": "SAN: en passant that uncovers a check along the rank",
+      "fen": "8/8/8/R2pP2k/8/8/8/4K3 w - d6 0 2",
+      "canonicalFen": "8/8/8/R2pP2k/8/8/8/4K3 w - d6 0 2",
+      "digest": "4bdfca4d8a165eaf54733337ac5fb898065fdf7a9c0ec33abb5b827d67f3e66d",
+      "moves": {
+        "a5a1": "Ra1",
+        "a5a2": "Ra2",
+        "a5a3": "Ra3",
+        "a5a4": "Ra4",
+        "a5a6": "Ra6",
+        "a5a7": "Ra7",
+        "a5a8": "Ra8",
+        "a5b5": "Rb5",
+        "a5c5": "Rc5",
+        "a5d5": "Rxd5",
+        "e1d1": "Kd1",
+        "e1d2": "Kd2",
+        "e1e2": "Ke2",
+        "e1f1": "Kf1",
+        "e1f2": "Kf2",
+        "e5d6": "exd6+",
+        "e5e6": "e6"
+      }
+    },
+    {
+      "name": "SAN: a promotion that mates",
+      "fen": "k7/7P/1K6/8/8/8/8/8 w - - 0 1",
+      "canonicalFen": "k7/7P/1K6/8/8/8/8/8 w - - 0 1",
+      "digest": "4e5327112392cc69628d91ff09970870c8ebf7336721465e789973049538cf0e",
+      "moves": {
+        "b6a5": "Ka5",
+        "b6a6": "Ka6",
+        "b6b5": "Kb5",
+        "b6c5": "Kc5",
+        "b6c6": "Kc6",
+        "b6c7": "Kc7",
+        "h7h8b": "h8=B",
+        "h7h8n": "h8=N",
+        "h7h8q": "h8=Q#",
+        "h7h8r": "h8=R#"
+      }
+    },
+    {
+      "name": "SAN: promotions that give check, none mates",
+      "fen": "1k6/4P3/8/8/8/8/8/K7 w - - 0 1",
+      "canonicalFen": "1k6/4P3/8/8/8/8/8/K7 w - - 0 1",
+      "digest": "68e4f47a9b75729909ee398fccac9e50853d8b8dd2f3e12df684fd0d06fc1752",
+      "moves": {
+        "a1a2": "Ka2",
+        "a1b1": "Kb1",
+        "a1b2": "Kb2",
+        "e7e8b": "e8=B",
+        "e7e8n": "e8=N",
+        "e7e8q": "e8=Q+",
+        "e7e8r": "e8=R+"
+      }
+    },
+    {
+      "name": "SAN: a capture-promotion with check",
+      "fen": "1n2k3/P7/8/8/8/8/8/4K3 w - - 0 1",
+      "canonicalFen": "1n2k3/P7/8/8/8/8/8/4K3 w - - 0 1",
+      "digest": "3df7868d537b2586c645b280ff5978183014a1926df44804759235abbd43016d",
+      "moves": {
+        "a7a8b": "a8=B",
+        "a7a8n": "a8=N",
+        "a7a8q": "a8=Q",
+        "a7a8r": "a8=R",
+        "a7b8b": "axb8=B",
+        "a7b8n": "axb8=N",
+        "a7b8q": "axb8=Q+",
+        "a7b8r": "axb8=R+",
+        "e1d1": "Kd1",
+        "e1d2": "Kd2",
+        "e1e2": "Ke2",
+        "e1f1": "Kf1",
+        "e1f2": "Kf2"
+      }
+    },
+    {
+      "name": "SAN: an underpromotion to a knight gives check",
+      "fen": "8/4P1k1/8/8/8/8/8/K7 w - - 0 1",
+      "canonicalFen": "8/4P1k1/8/8/8/8/8/K7 w - - 0 1",
+      "digest": "ec9a05d50818c16b8fc56ac91850d2523e11b7bd69e195023b6b6dc88e0f5395",
+      "moves": {
+        "a1a2": "Ka2",
+        "a1b1": "Kb1",
+        "a1b2": "Kb2",
+        "e7e8b": "e8=B",
+        "e7e8n": "e8=N+",
+        "e7e8q": "e8=Q",
+        "e7e8r": "e8=R"
+      }
+    },
+    {
+      "name": "SAN: checkmate by a knight",
+      "fen": "6rk/6pp/8/6N1/8/8/8/4K3 w - - 0 1",
+      "canonicalFen": "6rk/6pp/8/6N1/8/8/8/4K3 w - - 0 1",
+      "digest": "289e36c8d59c888b24e627bad2541cfdf7b35ab0234d6b6e46c1a1491404f968",
+      "moves": {
+        "e1d1": "Kd1",
+        "e1d2": "Kd2",
+        "e1e2": "Ke2",
+        "e1f1": "Kf1",
+        "e1f2": "Kf2",
+        "g5e4": "Ne4",
+        "g5e6": "Ne6",
+        "g5f3": "Nf3",
+        "g5f7": "Nf7#",
+        "g5h3": "Nh3",
+        "g5h7": "Nxh7"
+      }
+    },
+    {
+      "name": "SAN: checkmate by a bishop",
+      "fen": "6bk/7p/8/8/8/4B3/8/4K3 w - - 0 1",
+      "canonicalFen": "6bk/7p/8/8/8/4B3/8/4K3 w - - 0 1",
+      "digest": "bf9a55f8004d07f745ec886a8110111bd511f94cbb03488a35459e639c873bea",
+      "moves": {
+        "e1d1": "Kd1",
+        "e1d2": "Kd2",
+        "e1e2": "Ke2",
+        "e1f1": "Kf1",
+        "e1f2": "Kf2",
+        "e3a7": "Ba7",
+        "e3b6": "Bb6",
+        "e3c1": "Bc1",
+        "e3c5": "Bc5",
+        "e3d2": "Bd2",
+        "e3d4": "Bd4#",
+        "e3f2": "Bf2",
+        "e3f4": "Bf4",
+        "e3g1": "Bg1",
+        "e3g5": "Bg5",
+        "e3h6": "Bh6"
+      }
+    },
+    {
+      "name": "SAN: checkmate by a pawn",
+      "fen": "7k/5K1p/6P1/8/8/8/8/8 w - - 0 1",
+      "canonicalFen": "7k/5K1p/6P1/8/8/8/8/8 w - - 0 1",
+      "digest": "9603c650368ae40714c927da4e508c47e6c250e0e8a5cb0a2acedbbd43e4ecf2",
+      "moves": {
+        "f7e6": "Ke6",
+        "f7e7": "Ke7",
+        "f7e8": "Ke8",
+        "f7f6": "Kf6",
+        "f7f8": "Kf8",
+        "g6g7": "g7#",
+        "g6h7": "gxh7"
+      }
+    },
+    {
+      "name": "SAN: a Move that gives checkmate along the back rank",
+      "fen": "6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1",
+      "canonicalFen": "6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1",
+      "digest": "a004c7dbb1d166b3dd623de76ec89ce63ff7319624e5e63def7c268dcfffc336",
+      "moves": {
+        "a1a2": "Ra2",
+        "a1a3": "Ra3",
+        "a1a4": "Ra4",
+        "a1a5": "Ra5",
+        "a1a6": "Ra6",
+        "a1a7": "Ra7",
+        "a1a8": "Ra8#",
+        "a1b1": "Rb1",
+        "a1c1": "Rc1",
+        "a1d1": "Rd1",
+        "a1e1": "Re1",
+        "a1f1": "Rf1",
+        "g1f1": "Kf1",
+        "g1f2": "Kf2",
+        "g1g2": "Kg2",
+        "g1h1": "Kh1",
+        "g1h2": "Kh2"
+      }
+    },
+    {
+      "name": "SAN: a discovered checkmate",
+      "fen": "3rkr2/3p1p2/8/4N3/8/8/8/4R1K1 w - - 0 1",
+      "canonicalFen": "3rkr2/3p1p2/8/4N3/8/8/8/4R1K1 w - - 0 1",
+      "digest": "ca93ee4d178c68038100281e3b9aefdc041493edec9cbb99aac1313f692d07ec",
+      "moves": {
+        "e1a1": "Ra1",
+        "e1b1": "Rb1",
+        "e1c1": "Rc1",
+        "e1d1": "Rd1",
+        "e1e2": "Re2",
+        "e1e3": "Re3",
+        "e1e4": "Re4",
+        "e1f1": "Rf1",
+        "e5c4": "Nc4#",
+        "e5c6": "Nc6#",
+        "e5d3": "Nd3#",
+        "e5d7": "Nxd7+",
+        "e5f3": "Nf3#",
+        "e5f7": "Nxf7+",
+        "e5g4": "Ng4#",
+        "e5g6": "Ng6#",
+        "g1f1": "Kf1",
+        "g1f2": "Kf2",
+        "g1g2": "Kg2",
+        "g1h1": "Kh1",
+        "g1h2": "Kh2"
+      }
+    },
+    {
+      "name": "double check: two pieces give check, only the king may move",
+      "fen": "4k3/8/8/8/8/3n4/1Q6/r3K3 w - - 0 1",
+      "canonicalFen": "4k3/8/8/8/8/3n4/1Q6/r3K3 w - - 0 1",
+      "digest": "f70662e937d56f2979ea1110dd0fecb772976106c8813549753ee4af64d50ee1",
+      "moves": {
+        "e1d2": "Kd2",
+        "e1e2": "Ke2"
       }
     },
     {
@@ -543,87 +1169,7 @@
       }
     },
     {
-      "name": "double check: only king Moves",
-      "fen": "4k3/8/8/8/8/8/3n4/r3K3 w - - 0 1",
-      "canonicalFen": "4k3/8/8/8/8/8/3n4/r3K3 w - - 0 1",
-      "digest": "484d7fa9c5aa1f2ee1b801e060a3e9a97553aaae5ddd73611c4667cba74647e4",
-      "moves": {
-        "e1d2": "Kxd2",
-        "e1e2": "Ke2",
-        "e1f2": "Kf2"
-      }
-    },
-    {
-      "name": "promotions with check and checkmate",
-      "fen": "1k6/4P3/8/8/8/8/8/K7 w - - 0 1",
-      "canonicalFen": "1k6/4P3/8/8/8/8/8/K7 w - - 0 1",
-      "digest": "68e4f47a9b75729909ee398fccac9e50853d8b8dd2f3e12df684fd0d06fc1752",
-      "moves": {
-        "a1a2": "Ka2",
-        "a1b1": "Kb1",
-        "a1b2": "Kb2",
-        "e7e8b": "e8=B",
-        "e7e8n": "e8=N",
-        "e7e8q": "e8=Q+",
-        "e7e8r": "e8=R+"
-      }
-    },
-    {
-      "name": "an underpromotion to a knight gives check",
-      "fen": "8/4P1k1/8/8/8/8/8/K7 w - - 0 1",
-      "canonicalFen": "8/4P1k1/8/8/8/8/8/K7 w - - 0 1",
-      "digest": "ec9a05d50818c16b8fc56ac91850d2523e11b7bd69e195023b6b6dc88e0f5395",
-      "moves": {
-        "a1a2": "Ka2",
-        "a1b1": "Kb1",
-        "a1b2": "Kb2",
-        "e7e8b": "e8=B",
-        "e7e8n": "e8=N+",
-        "e7e8q": "e8=Q",
-        "e7e8r": "e8=R"
-      }
-    },
-    {
-      "name": "a Move that gives checkmate",
-      "fen": "6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1",
-      "canonicalFen": "6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1",
-      "digest": "a004c7dbb1d166b3dd623de76ec89ce63ff7319624e5e63def7c268dcfffc336",
-      "moves": {
-        "a1a2": "Ra2",
-        "a1a3": "Ra3",
-        "a1a4": "Ra4",
-        "a1a5": "Ra5",
-        "a1a6": "Ra6",
-        "a1a7": "Ra7",
-        "a1a8": "Ra8#",
-        "a1b1": "Rb1",
-        "a1c1": "Rc1",
-        "a1d1": "Rd1",
-        "a1e1": "Re1",
-        "a1f1": "Rf1",
-        "g1f1": "Kf1",
-        "g1f2": "Kf2",
-        "g1g2": "Kg2",
-        "g1h1": "Kh1",
-        "g1h2": "Kh2"
-      }
-    },
-    {
-      "name": "checkmate: no legal Moves",
-      "fen": "rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3",
-      "canonicalFen": "rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3",
-      "digest": "23ff3b6bfe6931fbff0ea255b6271107bbec4f914d198115b87c87ffc0950f43",
-      "moves": {}
-    },
-    {
-      "name": "stalemate: no legal Moves",
-      "fen": "7k/5Q2/6K1/8/8/8/8/8 b - - 0 1",
-      "canonicalFen": "7k/5Q2/6K1/8/8/8/8/8 b - - 0 1",
-      "digest": "e24ed4be6c8ff6863c9b20d7956a1405a3ef59f9147d5fca23d20e3a8cfb42f9",
-      "moves": {}
-    },
-    {
-      "name": "random Game 1001, ply 23",
+      "name": "a Position from a random Game (1)",
       "fen": "r1b1kbnr/2p1qp1p/6p1/pp1pQ3/4n1PP/PPP4R/3PPP1N/RNB1KB2 b Qkq - 2 12",
       "canonicalFen": "r1b1kbnr/2p1qp1p/6p1/pp1pQ3/4n1PP/PPP4R/3PPP1N/RNB1KB2 b Qkq - 2 12",
       "digest": "fd529eec75add72ac1c09d8d0605cea803d25e8c8ebb9efbf31bf41bfbfe6409",
@@ -666,7 +1212,7 @@
       }
     },
     {
-      "name": "random Game 1001, ply 46",
+      "name": "a Position from a random Game (2)",
       "fen": "4kq1r/2pbnpbp/4r1Q1/p1Bp2nP/PP3PP1/RP1P3R/4P2N/1N1K1B2 w k - 1 24",
       "canonicalFen": "4kq1r/2pbnpbp/4r1Q1/p1Bp2nP/PP3PP1/RP1P3R/4P2N/1N1K1B2 w k - 1 24",
       "digest": "f76b8fe60623cf9b6fb150dfcdc336022625ccab805401e66e3239ebf72f1866",
@@ -713,7 +1259,7 @@
       }
     },
     {
-      "name": "random Game 1001, ply 69",
+      "name": "a Position from a random Game (3)",
       "fen": "4kq1r/1np2p1p/6n1/3p3P/bp1B1PP1/1P1P3R/2K2N1N/R4B2 b k - 0 35",
       "canonicalFen": "4kq1r/1np2p1p/6n1/3p3P/bp1B1PP1/1P1P3R/2K2N1N/R4B2 b k - 0 35",
       "digest": "4bcaa8272d90b597ef21034b849f2faf487009f883c6c708b1634a5160c4696b",
@@ -748,7 +1294,7 @@
       }
     },
     {
-      "name": "random Game 1001, ply 92",
+      "name": "a Position from a random Game (4)",
       "fen": "2k1r3/1n3p1p/2p3nP/3p2P1/b2q4/pPBP3R/2K2N1N/5B2 w - - 1 47",
       "canonicalFen": "2k1r3/1n3p1p/2p3nP/3p2P1/b2q4/pPBP3R/2K2N1N/5B2 w - - 1 47",
       "digest": "27f1ccd88f7850fd7b7a55cd4b8021b746c22abe76afcc221c5ee58bde9e44b4",
@@ -781,7 +1327,7 @@
       }
     },
     {
-      "name": "random Game 1001, ply 115",
+      "name": "a Position from a random Game (5)",
       "fen": "3nR2r/3k1p1p/q1p3nP/3p2P1/8/3P4/p4N1N/2K1BB2 b - - 3 58",
       "canonicalFen": "3nR2r/3k1p1p/q1p3nP/3p2P1/8/3P4/p4N1N/2K1BB2 b - - 3 58",
       "digest": "d6740fa03878e523fa9aafba1936462a8a453c6c58e5c5a81a6f19e38b4c98df",
@@ -822,7 +1368,7 @@
       }
     },
     {
-      "name": "random Game 1001, ply 138",
+      "name": "a Position from a random Game (6)",
       "fen": "1R6/r2k3p/6nP/2pp1pP1/3N4/8/2K5/3BB2N w - - 4 70",
       "canonicalFen": "1R6/r2k3p/6nP/2pp1pP1/3N4/8/2K5/3BB2N w - - 4 70",
       "digest": "f228bab50fa3c2c639751addc359b54d3785c8f731ee27193a930501dea282b2",
@@ -871,7 +1417,7 @@
       }
     },
     {
-      "name": "random Game 1002, ply 23",
+      "name": "a Position from a random Game (7)",
       "fen": "r2qkb1r/1p2np1p/p7/3PP1p1/1np1KPb1/2N5/P2BP1PP/2RQ1BNR b kq - 6 12",
       "canonicalFen": "r2qkb1r/1p2np1p/p7/3PP1p1/1np1KPb1/2N5/P2BP1PP/2RQ1BNR b kq - 6 12",
       "digest": "0ce2c222d4991449d0245bff59cf368c282b4687a60c90d37ea15ae397edabd2",
@@ -921,7 +1467,7 @@
       }
     },
     {
-      "name": "random Game 1002, ply 46",
+      "name": "a Position from a random Game (8)",
       "fen": "2kq1b1r/4np1p/pr6/1pKPPbp1/Pnp2P2/4P3/4NBPP/1NR1QB1R w - - 4 24",
       "canonicalFen": "2kq1b1r/4np1p/pr6/1pKPPbp1/Pnp2P2/4P3/4NBPP/1NR1QB1R w - - 4 24",
       "digest": "48441bd2a05dcfa58db0a917214d79896fffaefa960cfa55adfe2263af27c4f0",
@@ -960,7 +1506,7 @@
       }
     },
     {
-      "name": "random Game 1002, ply 69",
+      "name": "a Position from a random Game (9)",
       "fen": "2kq1b1r/2r2p1p/2n1P3/pQ4P1/P1p2K1B/1n1RP3/4N1PP/1N3BR1 b - - 4 35",
       "canonicalFen": "2kq1b1r/2r2p1p/2n1P3/pQ4P1/P1p2K1B/1n1RP3/4N1PP/1N3BR1 b - - 4 35",
       "digest": "70e38c47fdc30ced14ae305dbfc9c853dd2dbfdd9d864c51ce032234dc22f4b8",
@@ -1007,7 +1553,7 @@
       }
     },
     {
-      "name": "random Game 1002, ply 92",
+      "name": "a Position from a random Game (10)",
       "fen": "2k2b1r/6rp/q3Pp2/p3n3/P3PKBB/7P/3p2P1/n1N3R1 w - - 2 47",
       "canonicalFen": "2k2b1r/6rp/q3Pp2/p3n3/P3PKBB/7P/3p2P1/n1N3R1 w - - 2 47",
       "digest": "6e601eecdbbe248d69a5ec34e952bf6e597d7584cdf045de51b16aa5b05d0360",
@@ -1038,7 +1584,7 @@
       }
     },
     {
-      "name": "random Game 1002, ply 115",
+      "name": "a Position from a random Game (11)",
       "fen": "5b1r/4qr2/2nkPp1p/p7/P3P2B/K2B3P/6P1/NR6 b - - 7 58",
       "canonicalFen": "5b1r/4qr2/2nkPp1p/p7/P3P2B/K2B3P/6P1/NR6 b - - 7 58",
       "digest": "b00cdf87c030f82255479fb8be64dc0bb4649e61319dc7a4fa35883a417cef32",
@@ -1070,7 +1616,7 @@
       }
     },
     {
-      "name": "random Game 1002, ply 138",
+      "name": "a Position from a random Game (12)",
       "fen": "5Rr1/4r1b1/4n2p/p1k1Pp2/P6B/K6P/2N3P1/8 w - - 2 70",
       "canonicalFen": "5Rr1/4r1b1/4n2p/p1k1Pp2/P6B/K6P/2N3P1/8 w - - 2 70",
       "digest": "88ffab6474e42206fa6469f7449e3add61f2c9b33f9e06e38d7df5eb7c91af7b",
@@ -1103,7 +1649,7 @@
       }
     },
     {
-      "name": "random Game 1003, ply 23",
+      "name": "a Position from a random Game (13)",
       "fen": "r1bqkb1r/2ppppp1/pp5p/4P2n/1n3N1P/P4KP1/1PPP1P2/RNBQ3R b k - 4 12",
       "canonicalFen": "r1bqkb1r/2ppppp1/pp5p/4P2n/1n3N1P/P4KP1/1PPP1P2/RNBQ3R b k - 4 12",
       "digest": "779b048ebe7fd29e918e0c6d0e721c905d37a6d17f79059e6c97e8d7ed14dbc4",
@@ -1135,7 +1681,7 @@
       }
     },
     {
-      "name": "random Game 1003, ply 46",
+      "name": "a Position from a random Game (14)",
       "fen": "1rb1kb1r/3pp1p1/1pq4p/pN2Pp2/1n1P1B1P/P3K1n1/1PP1Q3/4R3 w k - 2 24",
       "canonicalFen": "1rb1kb1r/3pp1p1/1pq4p/pN2Pp2/1n1P1B1P/P3K1n1/1PP1Q3/4R3 w k - 2 24",
       "digest": "ec2a03d0c47c56cbda8c668539a153cb10dde60e7e6da3f26e0ba3b78a24544e",
@@ -1178,7 +1724,7 @@
       }
     },
     {
-      "name": "random Game 1003, ply 69",
+      "name": "a Position from a random Game (15)",
       "fen": "2b2b1r/Nr2pk2/1p1p2pp/p2Pnpq1/5B1P/P3K1n1/1PPQ4/3R4 b - - 7 35",
       "canonicalFen": "2b2b1r/Nr2pk2/1p1p2pp/p2Pnpq1/5B1P/P3K1n1/1PPQ4/3R4 b - - 7 35",
       "digest": "b6441e229c2ee7b8e3115cb61f49965eb768ad2fe2b2f5f8779568242a7b1798",
@@ -1219,7 +1765,7 @@
       }
     },
     {
-      "name": "random Game 1003, ply 92",
+      "name": "a Position from a random Game (16)",
       "fen": "2r5/Nr1kp3/1p1p3p/p2P1pp1/3K1n1P/PPP5/7q/2B2n1R w - - 3 47",
       "canonicalFen": "2r5/Nr1kp3/1p1p3p/p2P1pp1/3K1n1P/PPP5/7q/2B2n1R w - - 3 47",
       "digest": "18a7ab4431eaadf3c5140fc635458cfb8d7095bfb5b3b74c2b034c199c5aa38a",
@@ -1242,7 +1788,7 @@
       }
     },
     {
-      "name": "random Game 1004, ply 23",
+      "name": "a Position from a random Game (17)",
       "fen": "r1bq1knr/1p1pp1bp/4npp1/p6N/P4PP1/2Pp3P/1P2P3/RNBQKB1R b Q f3 0 12",
       "canonicalFen": "r1bq1knr/1p1pp1bp/4npp1/p6N/P4PP1/2Pp3P/1P2P3/RNBQKB1R b Q - 0 12",
       "digest": "b5e342fa4b33051a4cea6f1de9f45db482e61a799dd80decefb20297f29630ad",
@@ -1275,7 +1821,7 @@
       }
     },
     {
-      "name": "random Game 1004, ply 46",
+      "name": "a Position from a random Game (18)",
       "fen": "1rbqk1nr/1p1p2bp/4p3/p4PpN/P3nP2/N1PPQ1RP/RP6/2B1KB2 w - - 0 24",
       "canonicalFen": "1rbqk1nr/1p1p2bp/4p3/p4PpN/P3nP2/N1PPQ1RP/RP6/2B1KB2 w - - 0 24",
       "digest": "f538a5f59e5f601aefeb6b41c4ca83335937af48c8522a6bcc8b7a26d8ee0318",
@@ -1319,7 +1865,7 @@
       }
     },
     {
-      "name": "random Game 1004, ply 69",
+      "name": "a Position from a random Game (19)",
       "fen": "1rbq1R1r/1p1pk2p/4p3/pN2bP2/PP1P1Pn1/4Q2P/R3K3/4BB2 b - - 6 35",
       "canonicalFen": "1rbq1R1r/1p1pk2p/4p3/pN2bP2/PP1P1Pn1/4Q2P/R3K3/4BB2 b - - 6 35",
       "digest": "be661e17905ec4001b2929c199363a2c35cea24a288156d88d7b28b5bba65491",
@@ -1353,7 +1899,7 @@
       }
     },
     {
-      "name": "random Game 1004, ply 92",
+      "name": "a Position from a random Game (20)",
       "fen": "1rbk4/1p6/3NpR2/p2P1Pr1/PP3Pqp/2B4B/2R2K2/8 w - - 0 47",
       "canonicalFen": "1rbk4/1p6/3NpR2/p2P1Pr1/PP3Pqp/2B4B/2R2K2/8 w - - 0 47",
       "digest": "9da13f8b2aa892f06e1a36f64660ddfdb6c9a3e31cca8d2b323e5696577ff226",
@@ -1395,7 +1941,7 @@
       }
     },
     {
-      "name": "random Game 1004, ply 115",
+      "name": "a Position from a random Game (21)",
       "fen": "r7/5k2/R3b1r1/p2P1P2/PP3PBp/5K2/3NR3/4B3 b - - 10 58",
       "canonicalFen": "r7/5k2/R3b1r1/p2P1P2/PP3PBp/5K2/3NR3/4B3 b - - 10 58",
       "digest": "4458dad624adaf096810ed68d79dd65e92b9f582a33659a729972024a3e3cc9a",
@@ -1430,7 +1976,7 @@
       }
     },
     {
-      "name": "random Game 1004, ply 138",
+      "name": "a Position from a random Game (22)",
       "fen": "5k2/8/rR1PP3/P4P2/P6r/7p/3NBK2/4R3 w - - 0 70",
       "canonicalFen": "5k2/8/rR1PP3/P4P2/P6r/7p/3NBK2/4R3 w - - 0 70",
       "digest": "1fe9f1bfd570db981563a3c25d6d519ed3ed4314775890187fdfc61fc4ec7735",

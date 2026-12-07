@@ -67,6 +67,22 @@
       }
     },
     {
+      "name": "Black to move: king and bishop against king",
+      "fen": "8/8/4k3/8/8/3K4/8/6b1 b - - 0 1",
+      "result": {
+        "result": "1/2-1/2",
+        "reason": "insufficientMaterial"
+      }
+    },
+    {
+      "name": "Black to move: king and two bishops on dark squares against king",
+      "fen": "8/8/4k3/8/8/3K4/8/2b1b3 b - - 0 1",
+      "result": {
+        "result": "1/2-1/2",
+        "reason": "insufficientMaterial"
+      }
+    },
+    {
       "name": "king and two knights against king: not insufficient material",
       "fen": "8/8/4k3/8/8/3K4/8/5NN1 w - - 0 1",
       "result": null,
@@ -76,8 +92,25 @@
       }
     },
     {
+      "name": "king and knight against king and knight: not insufficient material",
+      "fen": "8/8/1n2k3/8/8/3K4/8/6N1 w - - 0 1",
+      "result": null,
+      "sideToMoveRunsOut": {
+        "result": "0-1",
+        "reason": "time"
+      }
+    },
+    {
       "name": "bishops of both sides on light squares",
       "fen": "8/8/4k3/8/4b3/1K6/8/5B2 w - - 0 1",
+      "result": {
+        "result": "1/2-1/2",
+        "reason": "insufficientMaterial"
+      }
+    },
+    {
+      "name": "bishops of both sides on dark squares",
+      "fen": "5b2/8/4k3/8/8/3K4/8/2B5 w - - 0 1",
       "result": {
         "result": "1/2-1/2",
         "reason": "insufficientMaterial"
@@ -96,6 +129,15 @@
       "name": "three bishops of one side, all on light squares",
       "fen": "7k/8/8/8/8/3K4/B1B5/1B6 w - - 0 1",
       "result": {
+        "result": "1/2-1/2",
+        "reason": "insufficientMaterial"
+      }
+    },
+    {
+      "name": "two bishops on dark squares and a knight: not insufficient material",
+      "fen": "8/8/4k3/8/8/3KB3/8/2B3N1 w - - 0 1",
+      "result": null,
+      "sideToMoveRunsOut": {
         "result": "1/2-1/2",
         "reason": "insufficientMaterial"
       }
@@ -136,6 +178,14 @@
       }
     },
     {
+      "name": "halfmove clock 150: the 50-move rule",
+      "fen": "4k3/8/8/8/8/8/8/R3K3 b - - 150 100",
+      "result": {
+        "result": "1/2-1/2",
+        "reason": "fiftyMoveRule"
+      }
+    },
+    {
       "name": "halfmove clock 100 and checkmate: checkmate",
       "fen": "R5k1/5ppp/8/8/8/8/8/6K1 b - - 100 80",
       "result": {
@@ -160,7 +210,7 @@
       }
     },
     {
-      "name": "time: the side not to move has only its king, so a draw",
+      "name": "time: White runs out, Black has only its king, so a draw",
       "fen": "8/8/4k3/8/8/3K4/8/7Q w - - 0 1",
       "result": null,
       "sideToMoveRunsOut": {
@@ -169,11 +219,38 @@
       }
     },
     {
-      "name": "time: the side not to move has a king and a knight, a win (only a lone king draws)",
+      "name": "time: Black runs out, White has only its king, so a draw",
+      "fen": "8/8/4k3/8/8/3K4/8/7q b - - 0 1",
+      "result": null,
+      "sideToMoveRunsOut": {
+        "result": "1/2-1/2",
+        "reason": "insufficientMaterial"
+      }
+    },
+    {
+      "name": "time: White runs out, Black has a king and a knight, a win (only a lone king draws)",
       "fen": "8/8/4k3/8/8/3K4/8/6nQ w - - 0 1",
       "result": null,
       "sideToMoveRunsOut": {
         "result": "0-1",
+        "reason": "time"
+      }
+    },
+    {
+      "name": "time: White runs out, Black has a king and a bishop, a win",
+      "fen": "8/8/4k3/8/3b4/3K4/8/7Q w - - 0 1",
+      "result": null,
+      "sideToMoveRunsOut": {
+        "result": "0-1",
+        "reason": "time"
+      }
+    },
+    {
+      "name": "time: Black runs out, White has a king and a pawn, a win",
+      "fen": "8/8/4k3/8/8/3K4/P7/7q b - - 0 1",
+      "result": null,
+      "sideToMoveRunsOut": {
+        "result": "1-0",
         "reason": "time"
       }
     }

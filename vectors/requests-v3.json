@@ -1,0 +1,319 @@
+{
+  "about": "Every request of protocol v3.0 (protocol.md \"Request shapes (v3)\"): its method, its fixed path, how it authenticates, the v2 request it replaces, and an example. No path or query string carries an id. A client's tests record every request the client sends and check that its method and path are one of these pairs, with no query string. scripts/check.mjs checks this file: only GET and POST, no GET with a body, no path segment but lowercase letters and hyphens after /v3, and no example value of the body or of Sec-WebSocket-Protocol inside a path.",
+  "requests": [
+    {
+      "name": "health",
+      "method": "GET",
+      "path": "/health",
+      "auth": "none",
+      "replaces": "GET /health",
+      "example": {
+        "headers": {},
+        "body": null
+      }
+    },
+    {
+      "name": "games_create",
+      "method": "POST",
+      "path": "/v3/games",
+      "auth": "none",
+      "replaces": "POST /v2/games",
+      "example": {
+        "headers": {},
+        "body": {
+          "v": "3.0",
+          "side": "white",
+          "timeControl": {
+            "kind": "correspondence",
+            "days": 3
+          },
+          "invite": "code"
+        }
+      }
+    },
+    {
+      "name": "invite_redeem",
+      "method": "POST",
+      "path": "/v3/invites/redeem",
+      "auth": "none",
+      "replaces": "POST /v2/invites/{code}/redeem",
+      "example": {
+        "headers": {},
+        "body": {
+          "v": "3.0",
+          "inviteCode": "ABCD-EFGH",
+          "seatSecret": "Pq1Wo2Ei3Ru4Ty5Ui6Op7As8Df9Gh0Jk1Lz2Xc3Vb4N"
+        }
+      }
+    },
+    {
+      "name": "game_join",
+      "method": "POST",
+      "path": "/v3/games/join",
+      "auth": "none",
+      "replaces": "POST /v2/games/{gameId}/join",
+      "example": {
+        "headers": {},
+        "body": {
+          "v": "3.0",
+          "gameId": "5f0c1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e",
+          "joinToken": "Zt8Qw3Ex5Rc7Vb9Nm1Kl3Jh5Gf7Ds9Ap2Oi4Uy6Tr8E",
+          "seatSecret": "Pq1Wo2Ei3Ru4Ty5Ui6Op7As8Df9Gh0Jk1Lz2Xc3Vb4N"
+        }
+      }
+    },
+    {
+      "name": "invite_cancel",
+      "method": "POST",
+      "path": "/v3/invites/cancel",
+      "auth": "bearer",
+      "replaces": "DELETE /v2/games/{gameId}/invite",
+      "example": {
+        "headers": {
+          "Authorization": "Bearer q3Ns8Vt0Lx2NfT6yHc0PzaJr4Wm9Kd1Bq7Eu5Ys3Gh0"
+        },
+        "body": {
+          "v": "3.0",
+          "gameId": "5f0c1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e"
+        }
+      }
+    },
+    {
+      "name": "sync",
+      "method": "POST",
+      "path": "/v3/sync",
+      "auth": "body",
+      "replaces": "POST /v2/sync and GET /v2/games/{gameId}/events",
+      "example": {
+        "headers": {},
+        "body": {
+          "v": "3.0",
+          "games": [
+            {
+              "gameId": "5f0c1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e",
+              "seatSecret": "q3Ns8Vt0Lx2NfT6yHc0PzaJr4Wm9Kd1Bq7Eu5Ys3Gh0",
+              "since": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "events_append",
+      "method": "POST",
+      "path": "/v3/events",
+      "auth": "bearer",
+      "replaces": "POST /v2/games/{gameId}/events",
+      "example": {
+        "headers": {
+          "Authorization": "Bearer q3Ns8Vt0Lx2NfT6yHc0PzaJr4Wm9Kd1Bq7Eu5Ys3Gh0"
+        },
+        "body": {
+          "v": "3.0",
+          "gameId": "5f0c1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e",
+          "seq": 3,
+          "ply": 2,
+          "kind": "move",
+          "uci": "e7e5",
+          "hash": "9c1b0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f"
+        }
+      }
+    },
+    {
+      "name": "live",
+      "method": "GET",
+      "path": "/v3/live",
+      "auth": "subprotocol",
+      "replaces": "GET /v2/games/{gameId}/live",
+      "example": {
+        "headers": {
+          "Upgrade": "websocket",
+          "Sec-WebSocket-Protocol": "chessfax.v3, game.5f0c1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e, seat.q3Ns8Vt0Lx2NfT6yHc0PzaJr4Wm9Kd1Bq7Eu5Ys3Gh0"
+        },
+        "body": null
+      }
+    },
+    {
+      "name": "match_open",
+      "method": "POST",
+      "path": "/v3/match",
+      "auth": "none",
+      "replaces": "POST /v2/match",
+      "example": {
+        "headers": {},
+        "body": {
+          "v": "3.0",
+          "timeControl": {
+            "kind": "correspondence",
+            "days": 3
+          },
+          "seatSecret": "Pq1Wo2Ei3Ru4Ty5Ui6Op7As8Df9Gh0Jk1Lz2Xc3Vb4N"
+        }
+      }
+    },
+    {
+      "name": "match_read",
+      "method": "GET",
+      "path": "/v3/match",
+      "auth": "bearer",
+      "replaces": "GET /v2/match",
+      "example": {
+        "headers": {
+          "Authorization": "Bearer Pq1Wo2Ei3Ru4Ty5Ui6Op7As8Df9Gh0Jk1Lz2Xc3Vb4N"
+        },
+        "body": null
+      }
+    },
+    {
+      "name": "match_cancel",
+      "method": "POST",
+      "path": "/v3/match/cancel",
+      "auth": "bearer",
+      "replaces": "DELETE /v2/match",
+      "example": {
+        "headers": {
+          "Authorization": "Bearer Pq1Wo2Ei3Ru4Ty5Ui6Op7As8Df9Gh0Jk1Lz2Xc3Vb4N"
+        },
+        "body": {
+          "v": "3.0"
+        }
+      }
+    },
+    {
+      "name": "contact_invite_open",
+      "method": "POST",
+      "path": "/v3/contact-invites/open",
+      "auth": "none",
+      "replaces": "PUT /v2/contact-invites/{id}",
+      "example": {
+        "headers": {},
+        "body": {
+          "v": "3.0",
+          "contactInviteId": "7a1d9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c",
+          "side": "white",
+          "timeControl": {
+            "kind": "correspondence",
+            "days": 3
+          },
+          "seatSecret": "q3Ns8Vt0Lx2NfT6yHc0PzaJr4Wm9Kd1Bq7Eu5Ys3Gh0"
+        }
+      }
+    },
+    {
+      "name": "contact_invite_read",
+      "method": "POST",
+      "path": "/v3/contact-invites/read",
+      "auth": "none",
+      "replaces": "GET /v2/contact-invites/{id}",
+      "example": {
+        "headers": {},
+        "body": {
+          "v": "3.0",
+          "contactInviteId": "7a1d9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c"
+        }
+      }
+    },
+    {
+      "name": "contact_invite_redeem",
+      "method": "POST",
+      "path": "/v3/contact-invites/redeem",
+      "auth": "none",
+      "replaces": "POST /v2/contact-invites/{id}/redeem",
+      "example": {
+        "headers": {},
+        "body": {
+          "v": "3.0",
+          "contactInviteId": "7a1d9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c",
+          "seatSecret": "Pq1Wo2Ei3Ru4Ty5Ui6Op7As8Df9Gh0Jk1Lz2Xc3Vb4N"
+        }
+      }
+    },
+    {
+      "name": "contact_invite_cancel",
+      "method": "POST",
+      "path": "/v3/contact-invites/cancel",
+      "auth": "bearer",
+      "replaces": "DELETE /v2/contact-invites/{id}",
+      "example": {
+        "headers": {
+          "Authorization": "Bearer q3Ns8Vt0Lx2NfT6yHc0PzaJr4Wm9Kd1Bq7Eu5Ys3Gh0"
+        },
+        "body": {
+          "v": "3.0",
+          "contactInviteId": "7a1d9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c"
+        }
+      }
+    },
+    {
+      "name": "log_index",
+      "method": "GET",
+      "path": "/v3/log",
+      "auth": "none",
+      "replaces": "GET /v2/log",
+      "example": {
+        "headers": {},
+        "body": null
+      }
+    },
+    {
+      "name": "log_day",
+      "method": "POST",
+      "path": "/v3/log/day",
+      "auth": "none",
+      "replaces": "GET /v2/log/{YYYY-MM-DD}",
+      "example": {
+        "headers": {},
+        "body": {
+          "v": "3.0",
+          "day": "2026-12-05"
+        }
+      }
+    }
+  ],
+  "live": {
+    "about": "Sec-WebSocket-Protocol on GET /v3/live: exactly the three values chessfax.v3, game.<64 lowercase hex>, seat.<43 base64url>, in any order, separated by commas and optional spaces. The Relay answers 101 with Sec-WebSocket-Protocol: chessfax.v3. Every invalid list gets 400 bad_request before the upgrade.",
+    "selected": "chessfax.v3",
+    "valid": [
+      {
+        "header": "chessfax.v3, game.5f0c1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e, seat.q3Ns8Vt0Lx2NfT6yHc0PzaJr4Wm9Kd1Bq7Eu5Ys3Gh0",
+        "gameId": "5f0c1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e",
+        "seatSecret": "q3Ns8Vt0Lx2NfT6yHc0PzaJr4Wm9Kd1Bq7Eu5Ys3Gh0"
+      },
+      {
+        "header": "seat.q3Ns8Vt0Lx2NfT6yHc0PzaJr4Wm9Kd1Bq7Eu5Ys3Gh0,game.5f0c1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e,chessfax.v3",
+        "gameId": "5f0c1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e",
+        "seatSecret": "q3Ns8Vt0Lx2NfT6yHc0PzaJr4Wm9Kd1Bq7Eu5Ys3Gh0"
+      }
+    ],
+    "invalid": [
+      {
+        "header": "game.5f0c1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e, seat.q3Ns8Vt0Lx2NfT6yHc0PzaJr4Wm9Kd1Bq7Eu5Ys3Gh0",
+        "why": "no chessfax.v3"
+      },
+      {
+        "header": "chessfax.v3, seat.q3Ns8Vt0Lx2NfT6yHc0PzaJr4Wm9Kd1Bq7Eu5Ys3Gh0",
+        "why": "no game value"
+      },
+      {
+        "header": "chessfax.v3, game.5f0c1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e",
+        "why": "no seat value"
+      },
+      {
+        "header": "chessfax.v3, game.5F0C1E1E1E1E1E1E1E1E1E1E1E1E1E1E1E1E1E1E1E1E1E1E1E1E1E1E1E1E1E1E, seat.q3Ns8Vt0Lx2NfT6yHc0PzaJr4Wm9Kd1Bq7Eu5Ys3Gh0",
+        "why": "the Game id is not lowercase hex"
+      },
+      {
+        "header": "chessfax.v3, game.5f0c1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e, seat.3Ns8Vt0Lx2NfT6yHc0PzaJr4Wm9Kd1Bq7Eu5Ys3Gh0",
+        "why": "the seat secret is 42 characters"
+      },
+      {
+        "header": "chessfax.v3, game.5f0c1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e, game.7a1d9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c, seat.q3Ns8Vt0Lx2NfT6yHc0PzaJr4Wm9Kd1Bq7Eu5Ys3Gh0",
+        "why": "two game values"
+      },
+      {
+        "header": "chessfax.v2, game.5f0c1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e, seat.q3Ns8Vt0Lx2NfT6yHc0PzaJr4Wm9Kd1Bq7Eu5Ys3Gh0",
+        "why": "chessfax.v2 is not a v3 value"
+      }
+    ]
+  }
+}

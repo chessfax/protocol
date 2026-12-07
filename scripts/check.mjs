@@ -7,12 +7,19 @@ const root = new URL("..", import.meta.url);
 const read = (path) => readFileSync(new URL(path, root));
 const failures = [];
 
-const json = ["commons.json", "limits.json", ...readdirSync(new URL("vectors/", root)).map((f) => `vectors/${f}`)];
+const json = ["commons.json", "limits.json", ...readdirSync(new URL("vectors/", root)).filter((f) => f.endsWith(".json")).map((f) => `vectors/${f}`)];
 for (const path of json) {
+  let parsed;
   try {
-    JSON.parse(read(path).toString("utf8"));
+    parsed = JSON.parse(read(path).toString("utf8"));
   } catch (e) {
     failures.push(`${path} does not parse: ${e.message}`);
+    continue;
+  }
+  if (path.startsWith("vectors/") && Array.isArray(parsed.cases)) {
+    const names = parsed.cases.map((c) => c.name).filter((n) => typeof n === "string");
+    const repeated = names.filter((n, i) => names.indexOf(n) !== i);
+    if (repeated.length) failures.push(`${path}: case names repeat: ${[...new Set(repeated)].join(", ")}`);
   }
 }
 

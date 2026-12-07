@@ -25,7 +25,7 @@ major a request is sent on. The "Conventions", "Versions", "Errors" and "Endpoin
 to all of them. The "v1.0" section is unchanged from the v1.0 spec. The "v2.0" section says what v2.0
 changes and adds, and the "v3.0" section what v3.0 changes.
 
-The implementation is `relay/` (a Cloudflare Worker with one SQLite-backed Durable Object per
+The implementation is chessfax/relay (a Cloudflare Worker with one SQLite-backed Durable Object per
 Game, and in v2.0 three singleton Durable Objects: `Heartbeat`, `Matchmaker` and `PublicLog`). The
 Kotlin client implements this document. Decision-log ids are cited in brackets.
 
@@ -222,12 +222,12 @@ keys it doesn't know.
 
 ### `GET /`: the public page
 
-The Relay serves a static page from Workers static assets (`relay/public/`). Its files are served
+The Relay serves a static page from Workers static assets (chessfax/relay `public/`). Its files are served
 without running the Worker (`assets.run_worker_first: ["/health", "/v*"]`), so a file needs no
 Worker request, and over plain HTTP it is served rather than refused: it carries no secret, and the
 page's own requests to `/health` and `/v2/log` still need HTTPS. Every file has the page's
 `Content-Security-Policy`, `X-Frame-Options: DENY` and `Referrer-Policy: no-referrer`
-(`relay/public/_headers`). `/health` and every `/v<n>/` path always run the Worker first, so no file
+(chessfax/relay `public/_headers`). `/health` and every `/v<n>/` path always run the Worker first, so no file
 can shadow the API. Because the files come first, a request with another method to a page file,
 such as a POST to `/` or `/page.js`, gets the platform's `405` with an empty body, not a JSON error.
 The page reads `/health` (for `commit`) and `/v2/log`; from v3, `/v3/log` and the v3 log reads,
@@ -1240,7 +1240,7 @@ day of one entry. From `h`, `i`, `count` and the proof, a reader rebuilds `root`
 of RFC 9162 section 2.1.3.2 (the same check, written as steps), then the Fingerprint, without the
 rest of the day. RFC 6962's rules are used unchanged so that its published test vectors check an
 implementation. The Relay, the page and `scripts/verify-log.mjs` share one implementation,
-`relay/public/merkle.js`.
+chessfax/relay `public/merkle.js`.
 
 #### Redaction
 
@@ -1372,7 +1372,7 @@ i, proof    = 0, []
 The empty day after it, `2026-12-06`, has `root` = `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`
 and Fingerprint `225d5a65f673b3953b61bac381ec6caf22f7d8534224897d6e1bc4ac317d446b`. For roots and
 audit paths of more entries, use RFC 6962's published test vectors (the Certificate Transparency
-code carries them; `relay/test/v2/merkle.test.ts` lists the ones the Relay passes).
+code carries them; chessfax/relay `test/v2/merkle.test.ts` lists the ones the Relay passes).
 
 #### Log code [PV39]
 

@@ -231,7 +231,7 @@ export function problems(v3, md, codes) {
 /**
  * A model of the v2.1 Matchmaker, as protocol.md "Find an opponent" and "Switching Time Control
  * (v2.1)" state it: Tickets in the order they were opened, paired first in first out on the same
- * days; a switch pairs with the oldest other Ticket waiting at the days it names.
+ * days; a waiting answer lists, and a switch joins, only Tickets opened before the caller's.
  */
 function matchmakerModel() {
   const tickets = [];
@@ -241,7 +241,8 @@ function matchmakerModel() {
   const refuse = (status, code) => ({ status, body: { error: { code } } });
   const answer = (t) => {
     if (t.game !== null) return { status: 200, body: { status: "matched", timeControl: tcOf(t.days) }, game: t.game };
-    const elsewhere = [...new Set(tickets.filter((o) => o !== t && o.game === null && o.days !== t.days).map((o) => o.days))].sort((a, b) => a - b);
+    const older = tickets.slice(0, tickets.indexOf(t));
+    const elsewhere = [...new Set(older.filter((o) => o.game === null && o.days !== t.days).map((o) => o.days))].sort((a, b) => a - b);
     const body = { status: "waiting" };
     if (elsewhere.length) body.waitingTimeControls = elsewhere.map(tcOf);
     return { status: 200, body };
@@ -281,7 +282,7 @@ function matchmakerModel() {
       const t = find(bearer);
       if (!t) return refuse(404, "ticket_not_found");
       if (t.game !== null) return { ...refuse(409, "ticket_matched"), game: t.game, timeControl: tcOf(t.days) };
-      const partner = tickets.find((o) => o !== t && o.game === null && o.days === body.timeControl.days);
+      const partner = tickets.slice(0, tickets.indexOf(t)).find((o) => o.game === null && o.days === body.timeControl.days);
       if (!partner) return refuse(409, "no_ticket_waiting");
       t.days = partner.days;
       pair(t, partner);
@@ -342,7 +343,7 @@ export function matchProblems(m, md) {
       compare(`${where} loser after`, r.loserAfter, model.send({ method: "GET", path: "/v2/match", bearer: r.requests[order[1]].bearer, body: null }), {});
     }
   }
-  for (const want of ["waiting_alone", "waiting_with_others_elsewhere", "read_excludes_own_ticket", "switch_pairs", "switch_no_ticket_waiting", "switch_already_matched", "switch_unknown_ticket"]) {
+  for (const want of ["waiting_alone", "waiting_with_others_elsewhere", "read_excludes_own_ticket", "switch_pairs", "switch_no_ticket_waiting", "switch_to_later_ticket", "switch_already_matched", "switch_unknown_ticket"]) {
     if (!m.cases.some((c) => c.name === want)) out.push(`match-v2.1: no ${want} case`);
   }
   if (!m.races.some((r) => r.name === "two_switches_one_ticket")) out.push(`match-v2.1: no two_switches_one_ticket race`);
@@ -427,6 +428,8 @@ const matchBreaks = [
   ["a refused switch that loses the Ticket", (m) => (m.cases.find((c) => c.name === "switch_no_ticket_waiting").after[0].response = { status: 404, body: { error: { code: "ticket_not_found", message: "x" } } })],
   ["the refusal with another status", (m) => (m.cases.find((c) => c.name === "switch_no_ticket_waiting").response.status = 404)],
   ["a race both win", (m) => (m.races[0].loser = m.races[0].winner)],
+  ["the waiting player told of a later Ticket", (m) => (m.cases.find((c) => c.name === "read_excludes_own_ticket").after[0].response.body.waitingTimeControls = [{ kind: "correspondence", days: 3 }])],
+  ["a switch that joins a later Ticket", (m) => Object.assign(m.cases.find((c) => c.name === "switch_to_later_ticket").response, { status: 200, body: { status: "matched", gameId: "x", side: "white", timeControl: { kind: "correspondence", days: 7 }, startedAt: 1, serverTime: 1 } })],
   ["a race loser that stops waiting", (m) => (m.races[0].loserAfter = { status: 404, body: { error: { code: "ticket_not_found", message: "x" } } })],
 ];
 for (const [what, change] of matchBreaks) {

@@ -125,7 +125,7 @@ Every error has one shape:
 | 409 | `log_full` | The Game already holds 2,000 entries (only `move`, `drawOffer` and `drawDecline`). |
 | 409 | `time_up` | v2: the side to move's Deadline has passed, so the Game is lost on time. Adds `deadline` and `side` (the side that ran out). |
 | 409 | `ticket_matched` | v2: cancel (or, v2.1, a switch) came too late, the Ticket is already matched. Adds, inside `error`, the matched answer's `status`, `gameId`, `side`, `timeControl`, `startedAt` and `serverTime`, and from v3 its `v`. |
-| 409 | `no_ticket_waiting` | v2.1: a switch named a Time Control at which no other Ticket waits. The caller's Ticket keeps waiting at its own Time Control, unchanged. |
+| 409 | `no_ticket_waiting` | v2.1: a switch named a Time Control at which no Ticket opened before the caller's waits. The caller's Ticket keeps waiting at its own Time Control, unchanged. |
 | 409 | `contact_already_offered` | v2: this Seat has already sent its `contactOffer` in this Game. |
 | 413 | `body_too_large` | The request body is over 4,096 bytes. |
 | 426 | `upgrade_required` | The request came over plain HTTP (use HTTPS), or the live endpoint needs a WebSocket upgrade. Sends `Upgrade`. |
@@ -158,7 +158,7 @@ A v2 request never gets `claim_too_early`: v2 has no `claim` kind.
 | `POST /v2/match` | none, rate-limited | Find an opponent: open a Ticket, or read it again. |
 | `GET /v2/match` | the Ticket's seat secret | The Ticket's state. |
 | `DELETE /v2/match` | the Ticket's seat secret | Cancel a waiting Ticket. |
-| `POST /v2/match/switch` | the Ticket's seat secret | v2.1: pair a waiting Ticket with the oldest Ticket waiting at another Time Control. |
+| `POST /v2/match/switch` | the Ticket's seat secret | v2.1: pair a waiting Ticket with an older Ticket waiting at another Time Control. |
 | `PUT /v2/contact-invites/{id}` | none, rate-limited | Open a Contact Invite at a derived id. |
 | `GET /v2/contact-invites/{id}` | none | Read an open Contact Invite. |
 | `POST /v2/contact-invites/{id}/redeem` | none | Take the other Seat of a Contact Invite. |
@@ -884,35 +884,39 @@ Cancelling and pairing are serialised by the Matchmaker, so exactly one wins:
   secret may open a new Ticket.
 - One Ticket per seat-secret hash. The Relay can't tell that two Tickets come from one phone. A phone
   holds at most one Ticket, and a waiting Ticket counts toward its 5 Games [E7].
-- From v2.1 a waiting Ticket may also be paired by a switch (below): the Ticket that switches joins
-  the oldest Ticket waiting at the Time Control it names.
+- From v2.1 a waiting Ticket may also be paired by a switch (below): a Ticket that arrived later
+  joins the oldest Ticket waiting at the Time Control it names.
 
 #### Switching Time Control (v2.1)
 
 Tickets wait apart by Time Control, so in a small pool two players waiting at 1 and 7 days never
-meet. v2.1 tells a waiting Ticket where else a Ticket waits, and lets it switch there. Only the
-Ticket that switches changes Time Control: the Ticket it joins gets exactly the Time Control it
-asked for, and its phone is never asked. A 2.0 phone that waits is therefore paired by a switch
-exactly as by a new Ticket, and reads the same `matched` answer with its own Time Control.
+meet. v2.1 tells the player who arrives where a Ticket already waits, and lets them switch there.
+Only the arriving player is offered a switch. The Ticket that was waiting first gets exactly the Time
+Control it asked for, and its phone is never told or asked anything: the Relay lists, and lets a
+switch join, only Tickets opened before the caller's. A 2.0 phone that waits is therefore paired by
+a switch exactly as by a new Ticket, and reads the same `matched` answer with its own Time Control.
 
 **`waitingTimeControls`.** A `waiting` answer of `POST` and `GET /v2/match` carries
-`waitingTimeControls` when at least one other Time Control has a waiting Ticket:
+`waitingTimeControls` when a Ticket opened before the caller's waits at another Time Control:
 
 - Each element is a Time Control in canonical form, at most once, sorted by `days`, shortest first.
   The order says nothing about which Ticket waited longest.
+- It counts only Tickets opened before the caller's (first in, first out, as in "Pairing"). So the
+  phone that arrives sees the Tickets already waiting, on its `POST` answer and on every `GET` while
+  it waits, and a phone that was waiting first is never told of a later Ticket.
 - It never counts the caller's own Ticket, and never lists the caller's own Time Control: a Ticket
   waiting there would already have been paired.
-- When no other Time Control has a waiting Ticket the key is absent, so the answer is byte for byte
+- When there is nothing to list the key is absent, so the answer is byte for byte
   the 2.0 answer. It is never an empty list.
 - It is a reading at the moment of the answer. A Ticket listed may be paired, cancelled or expire
   before the phone acts on it; a switch then gets `409 no_ticket_waiting`.
 - A `matched` answer, `409 ticket_matched` and every other answer are unchanged.
 - A 2.0 client ignores the key, as it ignores every key it does not know (see "Versions").
 
-Privacy: `waitingTimeControls` says only that a Ticket waits at a Time Control. It holds no Ticket,
-seat-secret hash, time, count, address or anything else about who waits or since when. (Since a
-second Ticket at a Time Control pairs at once, at most one Ticket waits at each, so "a Ticket waits"
-is all there is to say.) A phone that reads it learns no more than it would by opening a Ticket at
+Privacy: `waitingTimeControls` says only that a Ticket waits at a Time Control and was opened before
+the caller's. It holds no Ticket, seat-secret hash, time, count, address or anything else about who
+waits or since when. (Since a second Ticket at a Time Control pairs at once, at most one Ticket waits
+at each, so "a Ticket waits" is all there is to say.) A phone that reads it learns no more than it would by opening a Ticket at
 each Time Control and seeing whether it is paired at once, and it learns it without starting a Game
 with someone it did not choose to play.
 
@@ -942,8 +946,9 @@ one takes it. The order of checks:
    answer was lost): `409 ticket_matched`, with the matched answer's fields inside `error`, as for
    `DELETE /v2/match`. The phone turns the Ticket into the Game; its `timeControl` says which Time
    Control the Game has.
-7. No other Ticket waits at `timeControl` (or it is the Ticket's own Time Control):
-   `409 no_ticket_waiting` ("That player was just matched"). Nothing changes: the Ticket keeps
+7. No Ticket opened before the caller's waits at `timeControl` (none waits there, the one there
+   arrived later, or it is the caller's own Time Control): `409 no_ticket_waiting` ("That player
+   was just matched"). Nothing changes: the Ticket keeps
    waiting at its own Time Control, with the same `ticketExpiresAt`.
 8. Otherwise the Ticket takes `timeControl` and pairs with the oldest Ticket waiting there, first in
    first out as in "Pairing" (in practice the only one: a second Ticket at one Time Control pairs at

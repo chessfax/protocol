@@ -34,24 +34,24 @@
     },
     {
       "name": "read_excludes_own_ticket",
-      "says": "GET /v2/match lists the other Time Controls and never the caller's own Ticket or Time Control.",
+      "says": "GET /v2/match lists, for A, which arrived later, the Ticket already waiting, never A's own Ticket or Time Control. B, which was waiting first, is never told of A.",
       "before": [
-        { "ticket": "A", "timeControl": { "kind": "correspondence", "days": 3 } },
-        { "ticket": "B", "timeControl": { "kind": "correspondence", "days": 1 } }
+        { "ticket": "B", "timeControl": { "kind": "correspondence", "days": 1 } },
+        { "ticket": "A", "timeControl": { "kind": "correspondence", "days": 3 } }
       ],
       "request": { "method": "GET", "path": "/v2/match", "bearer": "A", "body": null },
       "response": { "status": 200, "body": { "status": "waiting", "ticketExpiresAt": 1790604800000, "waitingTimeControls": [{ "kind": "correspondence", "days": 1 }] } },
       "after": [
-        { "ticket": "B", "response": { "status": 200, "body": { "status": "waiting", "ticketExpiresAt": 1790604800000, "waitingTimeControls": [{ "kind": "correspondence", "days": 3 }] } } }
+        { "ticket": "B", "response": { "status": 200, "body": { "status": "waiting", "ticketExpiresAt": 1790604800000 } } }
       ]
     },
     {
       "name": "switch_pairs",
       "says": "A switches to 7 days and pairs with B, the Ticket waiting there (a second Ticket at 7 days would have paired with B at once, so B is also the oldest). B, which may be a 2.0 phone, reads the same Game with the 7 days it asked for. C, at 1 day, keeps waiting, and no longer hears of 7 days or 3.",
       "before": [
-        { "ticket": "A", "timeControl": { "kind": "correspondence", "days": 3 } },
         { "ticket": "B", "timeControl": { "kind": "correspondence", "days": 7 } },
-        { "ticket": "C", "timeControl": { "kind": "correspondence", "days": 1 } }
+        { "ticket": "C", "timeControl": { "kind": "correspondence", "days": 1 } },
+        { "ticket": "A", "timeControl": { "kind": "correspondence", "days": 3 } }
       ],
       "request": { "method": "POST", "path": "/v2/match/switch", "bearer": "A", "body": { "v": "2.1", "timeControl": { "kind": "correspondence", "days": 7 } } },
       "response": {
@@ -76,12 +76,26 @@
       "name": "switch_to_own_time_control",
       "says": "The caller's own Time Control has no other waiting Ticket (it would have been paired), so it is refused as any empty one.",
       "before": [
-        { "ticket": "A", "timeControl": { "kind": "correspondence", "days": 3 } },
-        { "ticket": "B", "timeControl": { "kind": "correspondence", "days": 7 } }
+        { "ticket": "B", "timeControl": { "kind": "correspondence", "days": 7 } },
+        { "ticket": "A", "timeControl": { "kind": "correspondence", "days": 3 } }
       ],
       "request": { "method": "POST", "path": "/v2/match/switch", "bearer": "A", "body": { "v": "2.1", "timeControl": { "kind": "correspondence", "days": 3 } } },
       "response": { "status": 409, "body": { "error": { "code": "no_ticket_waiting", "message": "No Ticket waits at that Time Control" } } },
       "after": [{ "ticket": "A", "response": { "status": 200, "body": { "status": "waiting", "ticketExpiresAt": 1790604800000, "waitingTimeControls": [{ "kind": "correspondence", "days": 7 }] } } }]
+    },
+    {
+      "name": "switch_to_later_ticket",
+      "says": "Only the arriving player may switch: A was waiting first, so it may not join B, which arrived later at 7 days. A keeps waiting; B still sees 3 days and may switch to A.",
+      "before": [
+        { "ticket": "A", "timeControl": { "kind": "correspondence", "days": 3 } },
+        { "ticket": "B", "timeControl": { "kind": "correspondence", "days": 7 } }
+      ],
+      "request": { "method": "POST", "path": "/v2/match/switch", "bearer": "A", "body": { "v": "2.1", "timeControl": { "kind": "correspondence", "days": 7 } } },
+      "response": { "status": 409, "body": { "error": { "code": "no_ticket_waiting", "message": "No Ticket waits at that Time Control" } } },
+      "after": [
+        { "ticket": "A", "response": { "status": 200, "body": { "status": "waiting", "ticketExpiresAt": 1790604800000 } } },
+        { "ticket": "B", "response": { "status": 200, "body": { "status": "waiting", "ticketExpiresAt": 1790604800000, "waitingTimeControls": [{ "kind": "correspondence", "days": 3 }] } } }
+      ]
     },
     {
       "name": "switch_already_matched",
@@ -141,11 +155,11 @@
   "races": [
     {
       "name": "two_switches_one_ticket",
-      "says": "A and C both switch to B's Time Control at once. Exactly one pairs with B; the other is refused and keeps waiting at its own Time Control.",
+      "says": "A and C, which both arrived after B, switch to B's Time Control at once. Exactly one pairs with B; the other is refused and keeps waiting at its own Time Control. After the race no Ticket that waits is older than the loser at another Time Control, so its answer is the 2.0 one.",
       "before": [
+        { "ticket": "B", "timeControl": { "kind": "correspondence", "days": 1 } },
         { "ticket": "A", "timeControl": { "kind": "correspondence", "days": 3 } },
-        { "ticket": "C", "timeControl": { "kind": "correspondence", "days": 7 } },
-        { "ticket": "B", "timeControl": { "kind": "correspondence", "days": 1 } }
+        { "ticket": "C", "timeControl": { "kind": "correspondence", "days": 7 } }
       ],
       "requests": [
         { "method": "POST", "path": "/v2/match/switch", "bearer": "A", "body": { "v": "2.1", "timeControl": { "kind": "correspondence", "days": 1 } } },

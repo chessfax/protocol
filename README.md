@@ -48,8 +48,9 @@ each client to the new tag.
 
 For `vectors/match-v2.1.json` it replays every case and race on a small model of the Matchmaker
 written from `protocol.md`, and checks that each answer agrees with it (`waitingTimeControls`
-sorted by days, never the caller's own, absent rather than empty; a switch pairs and gives the
-waiting Ticket its own Time Control; a refused switch leaves the Ticket waiting), that each error
+lists only Tickets opened before the caller's, sorted by days, never the caller's own, absent rather
+than empty; only a later Ticket may switch, and the Ticket it joins keeps its own Time Control; a
+refused switch leaves the Ticket waiting), that each error
 agrees with the Errors table, and that the Endpoints table lists `POST /v2/match/switch`.
 
 It then breaks the vectors and the prose on purpose and fails if any break goes unnoticed.

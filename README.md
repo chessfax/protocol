@@ -29,10 +29,22 @@ the tag. Its tests read the vectors from that copy. Change a vector here first, 
 each client to the new tag.
 
 `node scripts/check.mjs` checks that every JSON file parses and that the word list is unchanged. For
-`vectors/requests-v3.json` it checks that no request path holds an id or could hold a Log code, that
-the requests are the ones in the table of `protocol.md` and the error codes the ones in its Errors
-table, that the example secrets are valid, and that the page's links keep ids in the fragment. It
-then breaks the vectors on purpose and fails if any break goes unnoticed.
+`vectors/requests-v3.json` it checks:
+
+- that no request path holds an id or could hold a Log code, and that the requests are the ones in
+  the table of `protocol.md`;
+- that each case's status agrees with the Errors table, an unknown v3 path gets `404`, a v3 path
+  with another method `405`, and any query string, a bare `?` included, `400`;
+- the pins: every answer that hands a client a Game says its pin in `v`, a new Game gets the
+  default pin for the request majors the Relay serves, `gameV` is only `"2.0"` or `"3.0"`, and an
+  append's `v` is the pin of its Game;
+- that the example secrets are valid base64url of 32 bytes, and the live socket's lists parse or
+  fail as stated, a non-canonical ticket included;
+- the page's own links: the allowed paths and query words are pinned in the script, and the prose
+  of `protocol.md` and the vectors must state the same; `times` is at most 40; no run of 7 or more
+  digits or 8 or more hex characters outside the fragment.
+
+It then breaks the vectors and the prose on purpose and fails if any break goes unnoticed.
 
 ## History
 

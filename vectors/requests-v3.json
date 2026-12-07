@@ -1,5 +1,5 @@
 {
-  "about": "Protocol v3.0 (protocol.md \"v3.0\"): every request with its method, fixed path, authentication, the v2 request it replaces, an example and its answer; cases of behaviour and errors; /v3/sync's per-Game errors; the live socket's subprotocol lists; and the page's own URLs. No path or query string carries an id. A client's tests record every request the client sends and check that its method and path are one of these pairs, with no query string. scripts/check.mjs checks this file against itself, against the Errors and Request shapes tables of protocol.md, and against vectors/log-code.json.",
+  "about": "Protocol v3.0 (protocol.md \"v3.0\"): every request with its method, fixed path, authentication, the v2 request it replaces, an example and its answer; cases of behaviour and errors (each case names the request majors the Relay serves, the Game's pin where one exists, any earlier requests in before, and a repeat count for a rate limit); /v3/sync's per-Game errors; the live socket's subprotocol lists; and the page's own URLs. No path or query string carries an id. A client's tests record every request the client sends and check that its method and path are one of these pairs, with no query string. scripts/check.mjs checks this file against itself, against the Errors and Request shapes tables of protocol.md, and against vectors/log-code.json.",
   "requests": [
     {
       "name": "health",
@@ -1042,8 +1042,8 @@
       }
     },
     {
-      "name": "v3_create_v1_rematch",
-      "why": "gameV 1.0 makes a v1 Game, for the rematch of a v1 Game.",
+      "name": "v3_create_gamev_1",
+      "why": "gameV 1.0 is refused: the Relay cannot tell a rematch from a plain create, and a v1 Game is never published and cannot be lost on time.",
       "relayMajors": [
         1,
         2,
@@ -1063,15 +1063,73 @@
           "invite": "token"
         }
       },
+      "status": 400,
+      "code": "bad_request"
+    },
+    {
+      "name": "v3_rematch_of_v1_game",
+      "why": "A v3 client rematching a v1 Game omits gameV, so the rematch gets the default pin 2.0; an Opponent on Chess 0.6.x then sees Update Chess.",
+      "relayMajors": [
+        1,
+        2,
+        3
+      ],
+      "game": null,
+      "request": {
+        "method": "POST",
+        "path": "/v3/games",
+        "query": null,
+        "headers": {},
+        "body": {
+          "v": "3.0",
+          "side": "black",
+          "timeControl": {
+            "kind": "correspondence",
+            "days": 3
+          },
+          "invite": "token"
+        }
+      },
       "status": 201,
       "code": null,
       "extra": {
-        "v": "1.0"
+        "v": "2.0"
       }
     },
     {
-      "name": "v3_create_bad_gamev",
-      "why": "Any gameV but 1.0 and 2.0.",
+      "name": "v3_create_gamev_2",
+      "why": "A rematch of a 2.0 Game sends the old Game's pin.",
+      "relayMajors": [
+        1,
+        2,
+        3
+      ],
+      "game": null,
+      "request": {
+        "method": "POST",
+        "path": "/v3/games",
+        "query": null,
+        "headers": {},
+        "body": {
+          "v": "3.0",
+          "gameV": "2.0",
+          "side": "black",
+          "timeControl": {
+            "kind": "correspondence",
+            "days": 3
+          },
+          "invite": "token"
+        }
+      },
+      "status": 201,
+      "code": null,
+      "extra": {
+        "v": "2.0"
+      }
+    },
+    {
+      "name": "v3_create_gamev_3",
+      "why": "gameV 3.0 is allowed before the flip; a v2 client gets version_mismatch on that Game.",
       "relayMajors": [
         1,
         2,
@@ -1086,6 +1144,96 @@
         "body": {
           "v": "3.0",
           "gameV": "3.0",
+          "side": "black",
+          "timeControl": {
+            "kind": "correspondence",
+            "days": 3
+          },
+          "invite": "token"
+        }
+      },
+      "status": 201,
+      "code": null,
+      "extra": {
+        "v": "3.0"
+      }
+    },
+    {
+      "name": "v3_create_default_after_flip",
+      "why": "Once major 2 is retired the default pin is 3.0.",
+      "relayMajors": [
+        1,
+        3
+      ],
+      "game": null,
+      "request": {
+        "method": "POST",
+        "path": "/v3/games",
+        "query": null,
+        "headers": {},
+        "body": {
+          "v": "3.0",
+          "side": "black",
+          "timeControl": {
+            "kind": "correspondence",
+            "days": 3
+          },
+          "invite": "token"
+        }
+      },
+      "status": 201,
+      "code": null,
+      "extra": {
+        "v": "3.0"
+      }
+    },
+    {
+      "name": "v3_rematch_of_v2_game_after_flip",
+      "why": "A rematch of a 2.0 Game stays 2.0 after the flip [PV32].",
+      "relayMajors": [
+        1,
+        3
+      ],
+      "game": null,
+      "request": {
+        "method": "POST",
+        "path": "/v3/games",
+        "query": null,
+        "headers": {},
+        "body": {
+          "v": "3.0",
+          "gameV": "2.0",
+          "side": "black",
+          "timeControl": {
+            "kind": "correspondence",
+            "days": 3
+          },
+          "invite": "token"
+        }
+      },
+      "status": 201,
+      "code": null,
+      "extra": {
+        "v": "2.0"
+      }
+    },
+    {
+      "name": "v3_create_bad_gamev",
+      "why": "Any gameV but 2.0 and 3.0.",
+      "relayMajors": [
+        1,
+        2,
+        3
+      ],
+      "game": null,
+      "request": {
+        "method": "POST",
+        "path": "/v3/games",
+        "query": null,
+        "headers": {},
+        "body": {
+          "v": "3.0",
+          "gameV": "9.0",
           "side": "white",
           "timeControl": {
             "kind": "correspondence",
@@ -1204,7 +1352,7 @@
     },
     {
       "name": "empty_query_string",
-      "why": "Even an empty one.",
+      "why": "Even an empty one: a bare ? at the end of the raw request URL. The Relay tests request.url, since a parsed URL's search is empty for both /v3/log and /v3/log?. The staging check sends this request.",
       "relayMajors": [
         1,
         2,
@@ -1219,7 +1367,8 @@
         "body": null
       },
       "status": 400,
-      "code": "bad_request"
+      "code": "bad_request",
+      "rawUrl": "https://staging.chessfax.com/v3/log?"
     },
     {
       "name": "missing_body",
@@ -1469,6 +1618,326 @@
       },
       "status": 400,
       "code": "bad_request"
+    },
+    {
+      "name": "v1_join_on_v2_game",
+      "why": "Chess 0.6.x joining a 2.0 rematch made by a v3 client: version_mismatch, so it shows Update Chess.",
+      "relayMajors": [
+        1,
+        2,
+        3
+      ],
+      "game": {
+        "v": "2.0"
+      },
+      "request": {
+        "method": "POST",
+        "path": "/v1/games/{gameId}/join",
+        "query": null,
+        "headers": {},
+        "body": {
+          "v": "1.0",
+          "joinToken": "pm4g3yrWpB3CrLtk1Q2tq7QWTVOQmh-CGNOmBX3Htaw",
+          "seatSecret": "Th8xXbK52XAFnm0gvORKvvE3IBmAdIKc-5ggh1XzdpU"
+        }
+      },
+      "status": 409,
+      "code": "version_mismatch",
+      "extra": {
+        "gameV": "2.0"
+      }
+    },
+    {
+      "name": "v3_append_on_v3_game",
+      "why": "A Game pinned 3.0 takes appends with v 3.0 and v2's kinds.",
+      "relayMajors": [
+        1,
+        2,
+        3
+      ],
+      "game": {
+        "v": "3.0"
+      },
+      "request": {
+        "method": "POST",
+        "path": "/v3/events",
+        "query": null,
+        "headers": {
+          "Authorization": "Bearer Th8xXbK52XAFnm0gvORKvvE3IBmAdIKc-5ggh1XzdpU"
+        },
+        "body": {
+          "v": "3.0",
+          "gameId": "5f0c1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e",
+          "seq": 3,
+          "ply": 2,
+          "kind": "move",
+          "uci": "e7e5",
+          "hash": "9c1b0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f"
+        }
+      },
+      "status": 201,
+      "code": null
+    },
+    {
+      "name": "cross_major_pairing",
+      "why": "A Ticket opened through /v2/ and one through /v3/ on the same Time Control are paired; the Game gets the default pin, 2.0 while major 2 is served.",
+      "relayMajors": [
+        1,
+        2,
+        3
+      ],
+      "game": null,
+      "before": [
+        {
+          "method": "POST",
+          "path": "/v2/match",
+          "body": {
+            "v": "2.0",
+            "timeControl": {
+              "kind": "correspondence",
+              "days": 3
+            },
+            "seatSecret": "EySCHMhIFaFWuKE4EImaExOzAU6bHY5Sf9V08sTMIP0"
+          }
+        },
+        {
+          "method": "POST",
+          "path": "/v3/match",
+          "body": {
+            "v": "3.0",
+            "timeControl": {
+              "kind": "correspondence",
+              "days": 3
+            },
+            "seatSecret": "Th8xXbK52XAFnm0gvORKvvE3IBmAdIKc-5ggh1XzdpU"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/v3/match",
+        "query": null,
+        "headers": {
+          "Authorization": "Bearer Th8xXbK52XAFnm0gvORKvvE3IBmAdIKc-5ggh1XzdpU"
+        },
+        "body": null
+      },
+      "status": 200,
+      "code": null,
+      "extra": {
+        "status": "matched",
+        "v": "2.0"
+      }
+    },
+    {
+      "name": "not_found",
+      "why": "A path that matches no v3 path.",
+      "relayMajors": [
+        1,
+        2,
+        3
+      ],
+      "game": null,
+      "request": {
+        "method": "POST",
+        "path": "/v3/games/events",
+        "query": null,
+        "headers": {},
+        "body": {
+          "v": "3.0"
+        }
+      },
+      "status": 404,
+      "code": "not_found"
+    },
+    {
+      "name": "method_not_allowed",
+      "why": "A v3 path with a method it doesn't take.",
+      "relayMajors": [
+        1,
+        2,
+        3
+      ],
+      "game": null,
+      "request": {
+        "method": "GET",
+        "path": "/v3/games",
+        "query": null,
+        "headers": {},
+        "body": null
+      },
+      "status": 405,
+      "code": "method_not_allowed"
+    },
+    {
+      "name": "rate_limited_find",
+      "why": "The 31st /v3/find or /v3/log/entry from one client address within 60 seconds; sends Retry-After: 60.",
+      "relayMajors": [
+        1,
+        2,
+        3
+      ],
+      "game": null,
+      "repeat": 31,
+      "request": {
+        "method": "POST",
+        "path": "/v3/find",
+        "query": null,
+        "headers": {},
+        "body": {
+          "v": "3.0",
+          "code": {
+            "lo": 612000000,
+            "hi": 612400000
+          }
+        }
+      },
+      "status": 429,
+      "code": "rate_limited"
+    },
+    {
+      "name": "rate_limited_create",
+      "why": "The 11th create from one client address within 60 seconds, as v2.",
+      "relayMajors": [
+        1,
+        2,
+        3
+      ],
+      "game": null,
+      "repeat": 11,
+      "request": {
+        "method": "POST",
+        "path": "/v3/games",
+        "query": null,
+        "headers": {},
+        "body": {
+          "v": "3.0",
+          "side": "black",
+          "timeControl": {
+            "kind": "correspondence",
+            "days": 3
+          },
+          "invite": "token"
+        }
+      },
+      "status": 429,
+      "code": "rate_limited"
+    },
+    {
+      "name": "v2_log_index_after_retirement",
+      "why": "GET /v2/log carries no id and stays served after major 2 is retired.",
+      "relayMajors": [
+        1,
+        3
+      ],
+      "game": null,
+      "request": {
+        "method": "GET",
+        "path": "/v2/log",
+        "query": null,
+        "headers": {},
+        "body": null
+      },
+      "status": 200,
+      "code": null
+    },
+    {
+      "name": "v2_log_day_after_retirement",
+      "why": "GET /v2/log/{YYYY-MM-DD} stays served after major 2 is retired.",
+      "relayMajors": [
+        1,
+        3
+      ],
+      "game": null,
+      "request": {
+        "method": "GET",
+        "path": "/v2/log/2026-12-05",
+        "query": null,
+        "headers": {},
+        "body": null
+      },
+      "status": 200,
+      "code": null
+    },
+    {
+      "name": "v2_log_entry_after_retirement",
+      "why": "GET /v2/log/{YYYY-MM-DD}/{h} carries an Entry Hash and is retired with major 2.",
+      "relayMajors": [
+        1,
+        3
+      ],
+      "game": null,
+      "request": {
+        "method": "GET",
+        "path": "/v2/log/2026-12-05/{h}",
+        "query": null,
+        "headers": {},
+        "body": null
+      },
+      "status": 400,
+      "code": "unsupported_version",
+      "extra": {
+        "majors": [
+          1,
+          3
+        ]
+      }
+    },
+    {
+      "name": "seat_hash_header_ignored_v3",
+      "why": "The Worker deletes X-Relay-Major and X-Relay-Seat-Hash from every request; a client cannot name a Seat by its hash.",
+      "relayMajors": [
+        1,
+        2,
+        3
+      ],
+      "game": {
+        "v": "2.0"
+      },
+      "request": {
+        "method": "POST",
+        "path": "/v3/events",
+        "query": null,
+        "headers": {
+          "X-Relay-Major": "3",
+          "X-Relay-Seat-Hash": "abababababababababababababababababababababababababababababababab"
+        },
+        "body": {
+          "v": "2.0",
+          "gameId": "5f0c1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e",
+          "seq": 3,
+          "ply": 2,
+          "kind": "move",
+          "uci": "e7e5",
+          "hash": "9c1b0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f"
+        }
+      },
+      "status": 401,
+      "code": "bad_seat_secret"
+    },
+    {
+      "name": "seat_hash_header_ignored_v2",
+      "why": "The same on a v2 path: the Durable Object reads X-Relay-Seat-Hash only when the Worker set X-Relay-Major 3 on a /v3/live upgrade.",
+      "relayMajors": [
+        1,
+        2,
+        3
+      ],
+      "game": {
+        "v": "2.0"
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v2/games/{gameId}/events",
+        "query": "since=0",
+        "headers": {
+          "X-Relay-Major": "3",
+          "X-Relay-Seat-Hash": "abababababababababababababababababababababababababababababababab"
+        },
+        "body": null
+      },
+      "status": 401,
+      "code": "bad_seat_secret"
     }
   ],
   "sync": {
@@ -1555,7 +2024,7 @@
     ]
   },
   "live": {
-    "about": "Sec-WebSocket-Protocol on GET /v3/live: exactly two values, chessfax.v3 and ticket.<134 base64url characters>, in any order, separated by commas and optional spaces, compared as written. Every other list gets 400 bad_request before the upgrade. A ticket that parses but fails to open gets 401 bad_live_ticket. The Relay answers 101 with Sec-WebSocket-Protocol: chessfax.v3.",
+    "about": "Sec-WebSocket-Protocol on GET /v3/live: exactly two values, chessfax.v3 and ticket.<134 base64url characters, the last canonical (A, Q, g or w)>, in any order, separated by commas and optional spaces, compared as written. Every other list gets 400 bad_request before the upgrade. A ticket that parses but fails to open gets 401 bad_live_ticket. The Relay answers 101 with Sec-WebSocket-Protocol: chessfax.v3.",
     "selected": "chessfax.v3",
     "ticketLength": 134,
     "valid": [
@@ -1616,6 +2085,10 @@
       {
         "header": "chessfax.v2, ticket.x-q5SdM8Zl7UlWDszUwfW_-zky6mRL0RgG4DzAdIdv5L_v6ldVwYZ4WffghVA7v_R5PM8R7Z4OSjKWW-hEkXP14jWzujCRdf1Ax_uk23upLtvtRL8l1iEhmgRKUdd5bh5rb1oQ",
         "why": "chessfax.v2 is not a v3 value"
+      },
+      {
+        "why": "a ticket whose last character is not canonical (spare bits set)",
+        "header": "chessfax.v3, ticket.x-q5SdM8Zl7UlWDszUwfW_-zky6mRL0RgG4DzAdIdv5L_v6ldVwYZ4WffghVA7v_R5PM8R7Z4OSjKWW-hEkXP14jWzujCRdf1Ax_uk23upLtvtRL8l1iEhmgRKUdd5bh5rb1oR"
       }
     ],
     "refused": [
@@ -1648,7 +2121,7 @@
     ]
   },
   "page": {
-    "about": "The public page's and the web client's own URLs (protocol.md \"The page's own URLs\"): a Log code, Game id, Entry Hash, Invite Code, Contact Invite id or anything derived from one goes in the fragment, never in the path or the query string. scripts/check.mjs checks every new link against the allowed paths and query words.",
+    "about": "The public page's and the web client's own URLs (protocol.md \"The page's own URLs\"): a Log code, Game id, Entry Hash, Invite Code, Contact Invite id or anything derived from one goes in the fragment, never in the path or the query string. scripts/check.mjs pins the allowed paths and query words (times from 1 to 40), checks that protocol.md and these fields state the same, and refuses a link with a run of 7 or more digits or 8 or more hex characters outside the fragment.",
     "paths": [
       "/",
       "/play/"
@@ -1661,7 +2134,10 @@
         "lone-king",
         "huge"
       ],
-      "times": "digits",
+      "times": {
+        "min": 1,
+        "max": 40
+      },
       "about": [
         "1"
       ],

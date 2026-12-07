@@ -1,7 +1,8 @@
 // Checks what every client relies on: each JSON file parses; the word list is the EFF short word list
 // 1, byte for byte; and vectors/requests-v3.json keeps every id out of request paths, query strings
-// and the page's own URLs, agrees with the tables of protocol.md, and holds valid examples. It then
-// breaks the vectors on purpose and checks that each break is caught.
+// and the page's own URLs, agrees with the tables and the page rules of protocol.md, states each
+// Game's pin where an answer hands one over, and holds valid examples. It then breaks the vectors
+// and the prose on purpose and checks that each break is caught.
 // Run: node scripts/check.mjs
 import { readFileSync, readdirSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -29,8 +30,20 @@ const EFF = new Set(lines.map((l) => l.split("\t")[1]));
 
 // Every word a v3 path may hold. A new path needs its words added here, where a reviewer sees them.
 const PATH_WORDS = new Set(["v3", "games", "join", "invites", "redeem", "cancel", "sync", "events", "live", "ticket", "match", "contact", "open", "read", "log", "day", "entry", "find"]);
-const GAME_ID = /^[0-9a-f]{64}$/;
 const TICKET_LENGTH = 134;
+
+// The page's own paths and query words, pinned here and not read from the file being checked: a
+// change to either needs a change here, where a reviewer sees it. protocol.md and the vectors must
+// both agree with these.
+const PAGE_PATHS = ["/", "/play/"];
+const PAGE_QUERY = { sample: ["full", "short", "empty", "lone-king", "huge"], times: { min: 1, max: 40 }, about: ["1"], check: ["1"] };
+
+// The pins a Game may have, and the default pin of a new Game for the request majors a Relay serves.
+const PINS = ["1.0", "2.0", "3.0"];
+const GAMEV = ["2.0", "3.0"];
+const defaultPin = (majors) => (majors.includes(2) ? "2.0" : "3.0");
+// The requests whose answer hands a client a Game, and so must say its pin in v.
+const HANDS_A_GAME = ["games_create", "invite_redeem", "game_join", "contact_invite_open", "contact_invite_redeem", "match_read", "match_cancel"];
 const isSecret = (s) => /^[A-Za-z0-9_-]{43}$/.test(s) && Buffer.from(s, "base64url").length === 32 && Buffer.from(s, "base64url").toString("base64url") === s;
 
 /** Each row of the table in [section] of protocol.md: its method and path, and its last column. */
@@ -53,13 +66,30 @@ function errorTable(md) {
   return codes;
 }
 
+/** The page's paths and query words as the prose of "The page's own URLs" states them. */
+function pageProse(md) {
+  const ticks = (text) => [...text.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
+  const paths = /^- The page's paths are (.*)$/m.exec(md);
+  const words = /^- The query string holds only these words[^:]*: (.*)$/m.exec(md);
+  if (!paths || !words) return null;
+  const query = {};
+  for (const part of words[1].replace(/\.$/, "").split("; ")) {
+    const [key, ...values] = ticks(part);
+    const range = /whole number from (\d+) to (\d+)/.exec(part);
+    query[key] = range ? { min: Number(range[1]), max: Number(range[2]) } : values;
+  }
+  return { paths: ticks(paths[1].split(".")[0]), query };
+}
+
 /** The two values of a valid live list, or null. Compared as written; spaces after commas only. */
 export function parseLive(header) {
   const values = header.split(",").map((x) => x.trim());
   if (values.length !== 2 || values.some((x) => x === "")) return null;
   const tickets = values.filter((x) => x.startsWith("ticket.")).map((x) => x.slice(7));
   if (!values.includes("chessfax.v3") || tickets.length !== 1) return null;
-  return new RegExp(`^[A-Za-z0-9_-]{${TICKET_LENGTH}}$`).test(tickets[0]) ? { ticket: tickets[0] } : null;
+  const t = tickets[0];
+  const canonical = Buffer.from(t, "base64url").toString("base64url") === t;
+  return new RegExp(`^[A-Za-z0-9_-]{${TICKET_LENGTH}}$`).test(t) && canonical ? { ticket: t } : null;
 }
 
 const leaves = (value) => (value && typeof value === "object" ? Object.values(value).flatMap(leaves) : [String(value)]);
@@ -90,8 +120,18 @@ export function problems(v3, md, codes) {
     if (method === "POST") {
       const v = example.body?.v;
       const major = typeof v === "string" ? v.split(".")[0] : null;
-      if (name === "events_append" ? major === "3" || major === null : major !== "3") out.push(`${where}: body v ${v} is not of major 3 (an append's v is the Game's pin)`);
+      if (name === "events_append") {
+        if (!PINS.includes(v)) out.push(`${where}: an append's v ${v} is not a pin`);
+        else if (response?.body?.entry?.v !== v) out.push(`${where}: an append's v ${v} is not the pin of the Game it went to (${response?.body?.entry?.v})`);
+      } else if (major !== "3") out.push(`${where}: body v ${v} is not of major 3`);
     }
+    if (HANDS_A_GAME.includes(name)) {
+      const given = response?.body?.error ?? response?.body;
+      if (!PINS.includes(given?.v)) out.push(`${where}: the answer hands a Game but says no pin in v`);
+      else if (method === "POST" && example.body && "gameV" in example.body === false && ["games_create", "contact_invite_open"].includes(name) && given.v !== defaultPin([1, 2, 3]))
+        out.push(`${where}: a new Game is pinned ${given.v}, not the default pin ${defaultPin([1, 2, 3])}`);
+    }
+    if (name === "sync") for (const r of response.body.results) if (r.ok && !PINS.includes(r.game?.v)) out.push(`${where}: a result's game says no pin in v`);
     const values = [...leaves(example.body), ...leaves(example.headers).flatMap((h) => h.split(/[\s,]+/))].filter((x) => x.length >= 8);
     for (const value of values) {
       for (const piece of new Set([value, value.replace(/^ticket\./, "")])) {
@@ -125,12 +165,31 @@ export function problems(v3, md, codes) {
     } else if (c.code !== null) out.push(`${where}: a success has a code`);
     const p = c.request.path;
     if (pathIsV3(p)) {
-      if (!seen.has(`${c.request.method} ${p}`)) out.push(`${where}: ${c.request.method} ${p} is not a v3 request`);
+      const pathKnown = [...seen].some((x) => x.split(" ")[1] === p);
+      if (!seen.has(`${c.request.method} ${p}`)) {
+        if (!pathKnown && c.code !== "not_found") out.push(`${where}: ${c.request.method} ${p} is no v3 path, so it must get 404 not_found`);
+        if (pathKnown && c.code !== "method_not_allowed") out.push(`${where}: ${c.request.method} ${p} is a v3 path with another method, so it must get 405 method_not_allowed`);
+      }
       if (c.request.query !== null && !(c.status === 400 && c.code === "bad_request")) out.push(`${where}: a v3 request with a query string must get 400 bad_request`);
       if (holdsLogCode(p)) out.push(`${where}: path ${p} could hold a Log code`);
     } else if (!p.startsWith("/v2/") && !p.startsWith("/v1/")) out.push(`${where}: path ${p} is no v1, v2 or v3 path`);
+    for (const b of c.before ?? []) if (!/^\/v[123]\//.test(b.path)) out.push(`${where}: an earlier request ${b.path} is no v1, v2 or v3 path`);
+    const body = c.request.body;
+    const ok = c.status < 300;
+    if (c.request.method === "POST" && p === "/v3/games") {
+      const gameV = body?.gameV;
+      if (gameV !== undefined && !GAMEV.includes(gameV) && ok) out.push(`${where}: gameV ${gameV} is not 2.0 or 3.0, so it must be refused`);
+      if (ok && c.extra?.v !== (gameV ?? defaultPin(c.relayMajors))) out.push(`${where}: a create answers pin ${c.extra?.v}, not ${gameV ?? defaultPin(c.relayMajors)}`);
+    }
+    if (c.request.method === "POST" && p === "/v3/events" && c.game && PINS.includes(body?.v)) {
+      if (ok && body.v !== c.game.v) out.push(`${where}: an append with v ${body.v} on a Game pinned ${c.game.v} must not succeed`);
+      if (body.v !== c.game.v && c.code !== "version_mismatch" && c.status !== 401) out.push(`${where}: an append with v ${body.v} on a Game pinned ${c.game.v} must get 409 version_mismatch`);
+      if (c.code === "version_mismatch" && c.extra?.gameV !== c.game.v) out.push(`${where}: version_mismatch must say the Game's pin in gameV`);
+    }
+    if (ok && c.extra && "v" in c.extra && !PINS.includes(c.extra.v)) out.push(`${where}: answers v ${c.extra.v}, which is not a pin`);
+    if (c.extra?.status === "matched" && c.extra.v !== defaultPin(c.relayMajors)) out.push(`${where}: a pairing gets pin ${c.extra.v}, not the default pin`);
   }
-  for (const want of ["malformed_game_id", "unsealed_day", "append_v3_on_v2_game", "v3_append_on_v1_game", "v3_append_on_v2_game", "v2_after_retirement", "query_string", "missing_body", "rematch_offer"]) {
+  for (const want of ["malformed_game_id", "unsealed_day", "append_v3_on_v2_game", "v3_append_on_v1_game", "v3_append_on_v2_game", "v2_after_retirement", "query_string", "empty_query_string", "missing_body", "rematch_offer", "v3_create_gamev_1", "v3_rematch_of_v2_game_after_flip", "cross_major_pairing", "not_found", "method_not_allowed", "rate_limited_find", "v2_log_index_after_retirement", "v2_log_day_after_retirement", "seat_hash_header_ignored_v2"]) {
     if (!v3.cases.some((c) => c.name === want)) out.push(`cases: no ${want} case`);
   }
   if (!v3.sync.response.body.results.some((r) => r.ok === false) || v3.sync.response.status !== 200) out.push(`sync: no per-Game error inside a 200`);
@@ -144,17 +203,23 @@ export function problems(v3, md, codes) {
     if (c.header && !parseLive(c.header)) out.push(`live: refused (${c.why}) must parse, then fail to open`);
   }
 
-  const { paths, query } = v3.page;
+  const pinned = JSON.stringify({ paths: PAGE_PATHS, query: PAGE_QUERY });
+  const prose = pageProse(md);
+  if (!prose) out.push(`protocol.md "The page's own URLs" no longer states the page's paths and query words`);
+  else if (JSON.stringify(prose) !== pinned) out.push(`protocol.md states the page's paths and query words as ${JSON.stringify(prose)}, check.mjs pins ${pinned}`);
+  if (JSON.stringify({ paths: v3.page.paths, query: v3.page.query }) !== pinned) out.push(`requests-v3.json page.paths and page.query differ from check.mjs's ${pinned}`);
   for (const link of v3.page.links) {
     const url = new URL(link, "https://chessfax.com");
-    if (!paths.includes(url.pathname)) out.push(`page: ${link} has a path other than ${paths.join(" or ")}`);
+    const outside = decodeURIComponent(url.pathname + url.search);
+    if (!PAGE_PATHS.includes(url.pathname)) out.push(`page: ${link} has a path other than ${PAGE_PATHS.join(" or ")}`);
     for (const [key, value] of url.searchParams) {
-      const allowed = query[key];
-      const ok = allowed === "digits" ? /^\d+$/.test(value) : Array.isArray(allowed) && allowed.includes(value);
-      if (!ok) out.push(`page: ${link} has ?${key}=${value}, which may name a Game; put it in the fragment`);
+      const allowed = PAGE_QUERY[key];
+      const ok = Array.isArray(allowed) ? allowed.includes(value) : allowed !== undefined && /^\d+$/.test(value) && Number(value) >= allowed.min && Number(value) <= allowed.max;
+      if (!ok) out.push(`page: ${link} has ?${key}=${value}, which is not an allowed word and value; an id goes in the fragment`);
     }
     if (holdsLogCode(url.pathname + url.search)) out.push(`page: ${link} could hold a Log code outside the fragment`);
-    if (/[0-9a-f]{12}/.test(url.pathname + url.search)) out.push(`page: ${link} holds hex outside the fragment`);
+    if (/\d{7,}/.test(outside)) out.push(`page: ${link} holds a run of 7 or more digits outside the fragment`);
+    if (/[0-9a-fA-F]{8,}/.test(outside)) out.push(`page: ${link} holds a run of 8 or more hex characters outside the fragment`);
   }
   for (const { url } of v3.page.old) {
     const q = new URL(url, "https://chessfax.com").searchParams;
@@ -183,13 +248,49 @@ const breaks = [
   ["four live values accepted", (v) => v.live.valid.push({ header: v.live.invalid.find((c) => c.why.startsWith("four")).header, ticket: "x" })],
   ["a new page link with ?q=", (v) => v.page.links.push("/?q=ebay+paper+spout")],
   ["a new page link with the code in the path", (v) => v.page.links.push("/ebay-paper-spout")],
+  ["a page link with times above 40", (v) => v.page.links.push("/?sample=huge&times=41")],
+  ["a page link with a Log code number in times", (v) => v.page.links.push("/?times=612345678")],
+  ["a page link with a run of 7 digits in the path", (v) => v.page.links.push("/play/1234567")],
+  ["a page link with 8 hex characters in the path", (v) => v.page.links.push("/play/f7b3d772")],
+  ["a page link with an unknown query word", (v) => v.page.links.push("/?game=1")],
+  ["a page path added to the vectors only", (v) => v.page.paths.push("/log/")],
+  ["a query word added to the vectors only", (v) => (v.page.query.check = ["1", "2"])],
+  ["an append whose v is not the Game's pin (request)", (v) => (v.requests.find((r) => r.name === "events_append").example.body.v = "1.0")],
+  ["an append with v of no pin", (v) => (v.requests.find((r) => r.name === "events_append").example.body.v = "3.1")],
+  ["an append of another pin that succeeds (case)", (v) => (v.cases.find((c) => c.name === "append_v3_on_v2_game").status = 201, v.cases.find((c) => c.name === "append_v3_on_v2_game").code = null)],
+  ["a version_mismatch that names the wrong pin", (v) => (v.cases.find((c) => c.name === "append_v3_on_v2_game").extra.gameV = "3.0")],
+  ["a create answer with no pin", (v) => delete v.requests.find((r) => r.name === "games_create").response.body.v],
+  ["a create given the v3 pin while major 2 is served", (v) => (v.requests.find((r) => r.name === "games_create").response.body.v = "3.0")],
+  ["a matched answer with no pin", (v) => delete v.requests.find((r) => r.name === "match_read").response.body.v],
+  ["a ticket_matched error with no pin", (v) => delete v.requests.find((r) => r.name === "match_cancel").response.body.error.v],
+  ["a sync result whose game says no pin", (v) => delete v.requests.find((r) => r.name === "sync").response.body.results.find((r) => r.ok).game.v],
+  ["gameV 1.0 accepted", (v) => Object.assign(v.cases.find((c) => c.name === "v3_create_gamev_1"), { status: 201, code: null, extra: { v: "1.0" } })],
+  ["a rematch of a 2.0 Game pinned 3.0 after the flip", (v) => (v.cases.find((c) => c.name === "v3_rematch_of_v2_game_after_flip").extra.v = "3.0")],
+  ["the default pin not flipped after major 2 is retired", (v) => (v.cases.find((c) => c.name === "v3_create_default_after_flip").extra.v = "2.0")],
+  ["a cross-major pairing pinned 3.0 while major 2 is served", (v) => (v.cases.find((c) => c.name === "cross_major_pairing").extra.v = "3.0")],
+  ["an unknown v3 path answered 405", (v) => Object.assign(v.cases.find((c) => c.name === "not_found"), { status: 405, code: "method_not_allowed" })],
+  ["a wrong method answered 404", (v) => Object.assign(v.cases.find((c) => c.name === "method_not_allowed"), { status: 404, code: "not_found" })],
+  ["a rate limit with the wrong status", (v) => (v.cases.find((c) => c.name === "rate_limited_find").status = 400)],
+  ["a bare ? not refused", (v) => (v.cases.find((c) => c.name === "empty_query_string").status = 200)],
+  ["a live ticket whose last character is not canonical", (v) => v.live.valid.push({ header: v.live.invalid.find((c) => c.why.includes("canonical")).header, ticket: "x" })],
+  ["the cross-major pairing case removed", (v) => (v.cases = v.cases.filter((c) => c.name !== "cross_major_pairing"))],
 ];
 for (const [what, change] of breaks) {
   const broken = clone();
   change(broken);
   if (problems(broken, md, codes).length === 0) failures.push(`self-test: ${what} was not caught`);
 }
-if (problems(v3, md.replace("| `POST /v3/find` |", "| `POST /v3/search` |"), codes).length === 0) failures.push("self-test: a prose table row missing from the vectors was not caught");
+const proseBreaks = [
+  ["a prose table row missing from the vectors", (m) => m.replace("| `POST /v3/find` |", "| `POST /v3/search` |")],
+  ["a page path added to the prose only", (m) => m.replace("- The page's paths are `/` and `/play/`.", "- The page's paths are `/`, `/log/` and `/play/`.")],
+  ["a query word added to the prose only", (m) => m.replace("`check` with `1`.", "`check` with `1`; `game` with `1`.")],
+  ["the prose's times bound raised", (m) => m.replace("whole number from 1 to 40", "whole number from 1 to 400")],
+];
+for (const [what, change] of proseBreaks) {
+  const changed = change(md);
+  if (changed === md) failures.push(`self-test: ${what}: the prose it changes is gone`);
+  else if (problems(v3, changed, codes).length === 0) failures.push(`self-test: ${what} was not caught`);
+}
 
 if (failures.length) {
   for (const f of failures) console.error(`protocol: ${f}`);
@@ -199,5 +300,5 @@ console.log(
   `protocol: ${json.length} JSON files parse; the word list is the EFF short word list 1 (1296 words); ` +
     `${v3.requests.length} v3 requests match protocol.md and carry no id or Log code in their paths; ` +
     `${v3.cases.length} cases, ${v3.live.valid.length + v3.live.invalid.length + v3.live.refused.length} live lists and ${v3.page.links.length} page links check; ` +
-    `${breaks.length + 1} deliberate breaks are caught`,
+    `${breaks.length + proseBreaks.length} deliberate breaks are caught`,
 );

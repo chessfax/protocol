@@ -228,10 +228,133 @@ export function problems(v3, md, codes) {
   return out;
 }
 
+/**
+ * A model of the v2.1 Matchmaker, as protocol.md "Find an opponent" and "Switching Time Control
+ * (v2.1)" state it: Tickets in the order they were opened, paired first in first out on the same
+ * days; a switch pairs with the oldest other Ticket waiting at the days it names.
+ */
+function matchmakerModel() {
+  const tickets = [];
+  let games = 0;
+  const find = (name) => tickets.find((t) => t.name === name);
+  const tcOf = (days) => ({ kind: "correspondence", days });
+  const refuse = (status, code) => ({ status, body: { error: { code } } });
+  const answer = (t) => {
+    if (t.game !== null) return { status: 200, body: { status: "matched", timeControl: tcOf(t.days) }, game: t.game };
+    const elsewhere = [...new Set(tickets.filter((o) => o !== t && o.game === null && o.days !== t.days).map((o) => o.days))].sort((a, b) => a - b);
+    const body = { status: "waiting" };
+    if (elsewhere.length) body.waitingTimeControls = elsewhere.map(tcOf);
+    return { status: 200, body };
+  };
+  const pair = (t, partner) => {
+    games += 1;
+    t.game = partner.game = `game${games}`;
+  };
+  /** The error a body gets before the Ticket is looked up, or null. */
+  const badBody = (body) => {
+    const major = typeof body?.v === "string" && /^\d+\.\d+$/.test(body.v) ? body.v.split(".")[0] : null;
+    if (major === null) return refuse(400, "bad_request");
+    if (major !== "2") return refuse(400, "unsupported_version");
+    const tc = body.timeControl;
+    if (typeof tc?.kind !== "string") return refuse(400, "bad_request");
+    if (tc.kind !== "correspondence") return refuse(400, "unsupported_time_control");
+    if (![1, 3, 7].includes(tc.days)) return refuse(400, "bad_request");
+    return null;
+  };
+  return {
+    open(name, days) {
+      const existing = find(name);
+      if (existing) return answer(existing);
+      const t = { name, days, game: null };
+      const partner = tickets.find((o) => o.game === null && o.days === days);
+      tickets.push(t);
+      if (partner) pair(t, partner);
+      return answer(t);
+    },
+    send({ method, path, bearer, body }) {
+      if (method === "POST" && path === "/v2/match") return badBody(body) ?? this.open(/^<(\w+)>$/.exec(body.seatSecret)[1], body.timeControl.days);
+      if (bearer === null) return refuse(401, "bad_seat_secret");
+      if (method === "GET" && path === "/v2/match") return find(bearer) ? answer(find(bearer)) : refuse(404, "ticket_not_found");
+      if (method !== "POST" || path !== "/v2/match/switch") return refuse(404, "not_found");
+      const bad = badBody(body);
+      if (bad) return bad;
+      const t = find(bearer);
+      if (!t) return refuse(404, "ticket_not_found");
+      if (t.game !== null) return { ...refuse(409, "ticket_matched"), game: t.game, timeControl: tcOf(t.days) };
+      const partner = tickets.find((o) => o !== t && o.game === null && o.days === body.timeControl.days);
+      if (!partner) return refuse(409, "no_ticket_waiting");
+      t.days = partner.days;
+      pair(t, partner);
+      return answer(t);
+    },
+  };
+}
+
+/** Every problem in [m] (match-v2.1.json) against [md] (protocol.md) and the model above. */
+export function matchProblems(m, md) {
+  const out = [];
+  const table = errorTable(md);
+  if (table.get(m.refusal.code) !== m.refusal.status) out.push(`match-v2.1: the refusal ${m.refusal.status} ${m.refusal.code} is not in protocol.md "Errors"`);
+  if (!/^\| `POST \/v2\/match\/switch` \| the Ticket's seat secret \|/m.test(md)) out.push(`protocol.md "Endpoints" has no POST /v2/match/switch row`);
+  if (`${m.switch.method} ${m.switch.path}` !== "POST /v2/match/switch") out.push(`match-v2.1: the switch is ${m.switch.method} ${m.switch.path}`);
+  const strip = (body) => JSON.parse(JSON.stringify(body, (k, v) => (m.anyValue.includes(k) ? undefined : v)));
+  const shape = (body) => JSON.stringify(body, (k, v) => (m.anyValue.includes(k) ? typeof v : v));
+  /** Compares one vector answer with the model's; [games] maps sameGame names to the model's Games. */
+  const compare = (where, want, got, games) => {
+    if (want.status !== got.status) return out.push(`${where}: status ${want.status}, the model says ${got.status}`);
+    const code = want.body?.error?.code ?? null;
+    if (code !== (got.body?.error?.code ?? null)) return out.push(`${where}: code ${code}, the model says ${got.body?.error?.code}`);
+    if (code !== null && table.get(code) !== want.status) out.push(`${where}: ${code} is ${table.get(code)} in protocol.md "Errors", not ${want.status}`);
+    const body = want.body;
+    if (code === null) {
+      const fields = Object.keys(body).filter((k) => k !== "waitingTimeControls").join(",");
+      const expected = body.status === "waiting" ? "status,ticketExpiresAt" : "status,gameId,side,timeControl,startedAt,serverTime";
+      if (fields !== expected) out.push(`${where}: a ${body.status} answer has ${fields}, not ${expected}`);
+      const w = body.waitingTimeControls;
+      if (w !== undefined && (body.status !== "waiting" || !Array.isArray(w) || w.length === 0)) out.push(`${where}: waitingTimeControls must be a non-empty list on a waiting answer, or absent`);
+      if (w?.some?.((t) => JSON.stringify(Object.keys(t)) !== '["kind","days"]')) out.push(`${where}: a Time Control in waitingTimeControls is not in canonical form`);
+      if (JSON.stringify(strip(body)) !== JSON.stringify(got.body)) out.push(`${where}: ${JSON.stringify(strip(body))}, the model says ${JSON.stringify(got.body)}`);
+    } else if (code === "ticket_matched") {
+      if (body.error.status !== "matched" || JSON.stringify(body.error.timeControl) !== JSON.stringify(got.timeControl)) out.push(`${where}: ticket_matched must carry the matched answer with the Ticket's Time Control`);
+    }
+    if (want.sameGame !== undefined) {
+      if (!got.game) out.push(`${where}: sameGame on an answer that hands over no Game`);
+      else if (games[want.sameGame] === undefined) games[want.sameGame] = got.game;
+      else if (games[want.sameGame] !== got.game) out.push(`${where}: sameGame ${want.sameGame}, but the model gives another Game`);
+    }
+  };
+  for (const c of m.cases) {
+    const model = matchmakerModel();
+    for (const b of c.before) model.open(b.ticket, b.timeControl.days);
+    const games = {};
+    compare(`match-v2.1 ${c.name}`, c.response, model.send(c.request), games);
+    for (const a of c.after) compare(`match-v2.1 ${c.name} after ${a.ticket}`, a.response, model.send({ method: "GET", path: "/v2/match", bearer: a.ticket, body: null }), games);
+    if (shape(c.response.body).includes('"waitingTimeControls":[]')) out.push(`match-v2.1 ${c.name}: an empty waitingTimeControls`);
+  }
+  for (const r of m.races) {
+    // Either order is allowed; each must give winner, then loser, then loserAfter for the loser.
+    for (const order of [[0, 1], [1, 0]]) {
+      const model = matchmakerModel();
+      for (const b of r.before) model.open(b.ticket, b.timeControl.days);
+      const where = `match-v2.1 ${r.name} (${r.requests[order[0]].bearer} first)`;
+      compare(`${where} winner`, r.winner, model.send(r.requests[order[0]]), {});
+      compare(`${where} loser`, r.loser, model.send(r.requests[order[1]]), {});
+      compare(`${where} loser after`, r.loserAfter, model.send({ method: "GET", path: "/v2/match", bearer: r.requests[order[1]].bearer, body: null }), {});
+    }
+  }
+  for (const want of ["waiting_alone", "waiting_with_others_elsewhere", "read_excludes_own_ticket", "switch_pairs", "switch_no_ticket_waiting", "switch_already_matched", "switch_unknown_ticket"]) {
+    if (!m.cases.some((c) => c.name === want)) out.push(`match-v2.1: no ${want} case`);
+  }
+  if (!m.races.some((r) => r.name === "two_switches_one_ticket")) out.push(`match-v2.1: no two_switches_one_ticket race`);
+  return out;
+}
+
 const md = read("protocol.md").toString("utf8");
 const v3 = JSON.parse(read("vectors/requests-v3.json").toString("utf8"));
 const codes = JSON.parse(read("vectors/log-code.json").toString("utf8"));
+const m21 = JSON.parse(read("vectors/match-v2.1.json").toString("utf8"));
 failures.push(...problems(v3, md, codes));
+failures.push(...matchProblems(m21, md));
 
 // Each break below must be caught, or the check has stopped checking it.
 const clone = () => structuredClone(v3);
@@ -292,6 +415,34 @@ for (const [what, change] of proseBreaks) {
   else if (problems(v3, changed, codes).length === 0) failures.push(`self-test: ${what} was not caught`);
 }
 
+const matchBreaks = [
+  ["waitingTimeControls out of order", (m) => m.cases.find((c) => c.name === "waiting_with_others_elsewhere").response.body.waitingTimeControls.reverse()],
+  ["waitingTimeControls listing the caller's own Time Control", (m) => m.cases.find((c) => c.name === "read_excludes_own_ticket").response.body.waitingTimeControls.push({ kind: "correspondence", days: 3 })],
+  ["an empty waitingTimeControls on the 2.0 answer", (m) => (m.cases.find((c) => c.name === "waiting_alone").response.body.waitingTimeControls = [])],
+  ["a Time Control listed twice", (m) => m.cases.find((c) => c.name === "waiting_with_others_elsewhere").response.body.waitingTimeControls.push({ kind: "correspondence", days: 7 })],
+  ["a switch that keeps the caller's Time Control", (m) => (m.cases.find((c) => c.name === "switch_pairs").response.body.timeControl.days = 3)],
+  ["the waiting Ticket given the switcher's Time Control", (m) => (m.cases.find((c) => c.name === "switch_pairs").after[0].response.body.timeControl.days = 3)],
+  ["a switch that pairs with a Ticket at another Time Control", (m) => (m.cases.find((c) => c.name === "switch_pairs").after[1].response.body = { status: "matched", gameId: "x", side: "white", timeControl: { kind: "correspondence", days: 1 }, startedAt: 1, serverTime: 1 })],
+  ["the other waiting Ticket still told of the paired Time Control", (m) => (m.cases.find((c) => c.name === "switch_pairs").after[1].response.body.waitingTimeControls = [{ kind: "correspondence", days: 7 }])],
+  ["a refused switch that loses the Ticket", (m) => (m.cases.find((c) => c.name === "switch_no_ticket_waiting").after[0].response = { status: 404, body: { error: { code: "ticket_not_found", message: "x" } } })],
+  ["the refusal with another status", (m) => (m.cases.find((c) => c.name === "switch_no_ticket_waiting").response.status = 404)],
+  ["a race both win", (m) => (m.races[0].loser = m.races[0].winner)],
+  ["a race loser that stops waiting", (m) => (m.races[0].loserAfter = { status: 404, body: { error: { code: "ticket_not_found", message: "x" } } })],
+];
+for (const [what, change] of matchBreaks) {
+  const broken = structuredClone(m21);
+  change(broken);
+  if (matchProblems(broken, md).length === 0) failures.push(`self-test: ${what} was not caught`);
+}
+for (const [what, change] of [
+  ["the switch's Endpoints row removed", (t) => t.replace("| `POST /v2/match/switch` |", "| `POST /v2/match/move` |")],
+  ["the refusal's Errors row removed", (t) => t.replace("| 409 | `no_ticket_waiting` |", "| 409 | `nobody_waiting` |")],
+]) {
+  const changed = change(md);
+  if (changed === md) failures.push(`self-test: ${what}: the prose it changes is gone`);
+  else if (matchProblems(m21, changed).length === 0) failures.push(`self-test: ${what} was not caught`);
+}
+
 if (failures.length) {
   for (const f of failures) console.error(`protocol: ${f}`);
   process.exit(1);
@@ -300,5 +451,6 @@ console.log(
   `protocol: ${json.length} JSON files parse; the word list is the EFF short word list 1 (1296 words); ` +
     `${v3.requests.length} v3 requests match protocol.md and carry no id or Log code in their paths; ` +
     `${v3.cases.length} cases, ${v3.live.valid.length + v3.live.invalid.length + v3.live.refused.length} live lists and ${v3.page.links.length} page links check; ` +
-    `${breaks.length + proseBreaks.length} deliberate breaks are caught`,
+    `${m21.cases.length} v2.1 match cases and ${m21.races.length} race replay on the Matchmaker model; ` +
+    `${breaks.length + proseBreaks.length + matchBreaks.length + 2} deliberate breaks are caught`,
 );

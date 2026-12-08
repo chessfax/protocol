@@ -453,12 +453,114 @@ export function matchProblems(m, md) {
   return out;
 }
 
+// The referee of v3.1 (protocol.md "v3.1"), checked without chess: the wire arithmetic of every Game,
+// each answer against the Errors table and the order of checks, every digest a non-Move entry states
+// against the Move before it, and every Move's digest against the Game of games.json it follows.
+const REFEREE_CODES = ["illegal_move", "wrong_result", "wrong_hash"];
+const isDigest = (h) => typeof h === "string" && /^[0-9a-f]{64}$/.test(h);
+const RESULTS = ["1-0", "0-1", "1/2-1/2"];
+
+/** The order of the referee's checks as the table of "What the referee checks" lists them. */
+function refereeOrder(md) {
+  const start = md.indexOf("\n### What the referee checks\n");
+  if (start < 0) return [];
+  const end = md.indexOf("\n### ", start + 1);
+  return [...md.slice(start, end).matchAll(/^\| 422 \| `([a-z_]+)` \|/gm)].map((m) => m[1]);
+}
+
+export function refereeProblems(r, md, games, startDigest) {
+  const out = [];
+  const errorsAt = md.indexOf("\n## Errors\n");
+  const errors = errorTable(md.slice(errorsAt, md.indexOf("\n## ", errorsAt + 1)));
+  for (const code of REFEREE_CODES) {
+    if (errors.get(code) !== 422) out.push(`referee: ${code} is not a 422 in the Errors table`);
+    if (!r.cases.some((c) => c.expect?.error?.code === code)) out.push(`referee: no case refuses with ${code}`);
+  }
+  if (JSON.stringify(refereeOrder(md)) !== JSON.stringify(REFEREE_CODES)) {
+    out.push(`referee: "What the referee checks" lists ${refereeOrder(md).join(", ")}, not ${REFEREE_CODES.join(", ")}`);
+  }
+  // Every Position a Game of games.json passes through, by its Moves so far.
+  const known = new Map();
+  for (const g of games.cases) {
+    if (g.start) continue;
+    g.moves.forEach((_, i) => known.set(g.moves.slice(0, i + 1).join(" "), g.digests[i]));
+  }
+  for (const c of r.cases) {
+    const at = `referee ${c.name}`;
+    if (!PINS.includes(c.pin)) out.push(`${at}: pin ${c.pin} is no pin`);
+    let ply = 0;
+    let digest = startDigest;
+    const moves = [];
+    let closed = false;
+    let final = false;
+    const wire = (e, i, stored) => {
+      if (e.seq !== i + 1) out.push(`${at}: entry ${i + 1} has seq ${e.seq}`);
+      if (!isDigest(e.hash)) out.push(`${at}: entry ${e.seq} has no digest`);
+      if (c.pin === "1.0" && "result" in e) out.push(`${at}: entry ${e.seq} of a v1 Game carries result`);
+      if ("result" in e && !RESULTS.includes(e.result)) out.push(`${at}: entry ${e.seq} carries result ${e.result}`);
+      if (e.kind === "move") {
+        if (e.ply !== ply + 1) out.push(`${at}: Move ${e.seq} has ply ${e.ply}, not ${ply + 1}`);
+        if (e.side !== (e.ply % 2 === 1 ? "white" : "black")) out.push(`${at}: Move ${e.seq} by ${e.side} at ply ${e.ply}`);
+        if (closed) out.push(`${at}: Move ${e.seq} after the end`);
+        if (c.pin !== "1.0" && e.end && !("result" in e)) out.push(`${at}: Move ${e.seq} ends a v2 Game with no result`);
+        if (!e.end && "result" in e) out.push(`${at}: Move ${e.seq} carries result without end`);
+        if (stored) {
+          moves.push(e.uci);
+          ply = e.ply;
+          digest = e.hash;
+          const want = known.get(moves.join(" "));
+          if (want !== undefined && want !== e.hash) out.push(`${at}: Move ${e.seq} states ${e.hash}, games.json ${want}`);
+          if (e.end) closed = final = true;
+        }
+      } else {
+        if (e.ply !== ply) out.push(`${at}: ${e.kind} ${e.seq} has ply ${e.ply}, not ${ply}`);
+        const wrongHash = !stored && c.expect?.error?.code === "wrong_hash";
+        if (!wrongHash && e.hash !== digest) out.push(`${at}: ${e.kind} ${e.seq} states ${e.hash}, the Position is ${digest}`);
+        if (stored && ["resign", "drawAccept", "claim"].includes(e.kind)) closed = true;
+        if (e.kind === "timeResult" && !c.closedByTime) out.push(`${at}: a timeResult on a Game not closed by time`);
+      }
+    };
+    c.entries.forEach((e, i) => wire(e, i, true));
+    if (c.closedByTime && (closed || c.append.kind !== "timeResult")) out.push(`${at}: closedByTime with a closed log or no timeResult`);
+    wire(c.append, c.entries.length, false);
+    const x = c.expect ?? {};
+    if (x.status === 201) {
+      if (x.error) out.push(`${at}: a stored entry with an error`);
+      continue;
+    }
+    if (x.status !== 422 || !REFEREE_CODES.includes(x.error?.code)) {
+      out.push(`${at}: expects ${x.status} ${x.error?.code}, not a referee refusal`);
+      continue;
+    }
+    const keys = Object.keys(x.error).sort().join(",");
+    const want = { illegal_move: "code", wrong_result: "code,result", wrong_hash: "code,hash" }[x.error.code];
+    if (keys !== want) out.push(`${at}: ${x.error.code} carries ${keys}, not ${want}`);
+    if (x.error.code === "illegal_move" && c.append.kind !== "move") out.push(`${at}: illegal_move on a ${c.append.kind}`);
+    if (x.error.code === "wrong_result") {
+      if (x.error.result !== null && !RESULTS.includes(x.error.result)) out.push(`${at}: wrong_result gives ${x.error.result}`);
+      const stated = c.append.end || c.append.kind === "timeResult" ? (c.append.result ?? "end") : null;
+      if (c.append.kind === "timeResult" && x.error.result === null) out.push(`${at}: a time Result refused with no Result`);
+      if (stated === x.error.result) out.push(`${at}: wrong_result gives the Result the entry states`);
+    }
+    if (x.error.code === "wrong_hash") {
+      if (!isDigest(x.error.hash) || x.error.hash === c.append.hash) out.push(`${at}: wrong_hash gives ${x.error.hash}`);
+      if (c.append.kind !== "move" && x.error.hash !== digest) out.push(`${at}: wrong_hash on a ${c.append.kind} gives ${x.error.hash}, the Position is ${digest}`);
+    }
+  }
+  return out;
+}
+
 const md = read("protocol.md").toString("utf8");
 const v3 = JSON.parse(read("vectors/requests-v3.json").toString("utf8"));
 const codes = JSON.parse(read("vectors/log-code.json").toString("utf8"));
 const m21 = JSON.parse(read("vectors/match-v2.1.json").toString("utf8"));
 failures.push(...problems(v3, md, codes));
 failures.push(...matchProblems(m21, md));
+const referee = JSON.parse(read("vectors/referee-v3.1.json").toString("utf8"));
+const games = JSON.parse(read("vectors/games.json").toString("utf8"));
+const moves = JSON.parse(read("vectors/moves.json").toString("utf8"));
+const startDigest = moves.cases.find((c) => c.name === "the start Position").digest;
+failures.push(...refereeProblems(referee, md, games, startDigest));
 
 // Each break below must be caught, or the check has stopped checking it.
 const clone = () => structuredClone(v3);
@@ -590,6 +692,38 @@ for (const [what, change] of [
   else if (matchProblems(m21, changed).length === 0) failures.push(`self-test: ${what} was not caught`);
 }
 
+const refereeBreaks = [
+  ["a refusal with an unknown code", (r) => (r.cases.find((c) => c.expect.status === 422).expect.error.code = "refused")],
+  ["a refusal answered 409", (r) => (r.cases.find((c) => c.expect.status === 422).expect.status = 409)],
+  ["a wrong_result with no result", (r) => delete r.cases.find((c) => c.expect.error?.code === "wrong_result").expect.error.result],
+  ["a wrong_hash with no hash", (r) => delete r.cases.find((c) => c.expect.error?.code === "wrong_hash").expect.error.hash],
+  ["a wrong_hash that gives the hash sent", (r) => { const c = r.cases.find((c) => c.expect.error?.code === "wrong_hash"); c.expect.error.hash = c.append.hash; }],
+  ["every wrong_hash case removed", (r) => (r.cases = r.cases.filter((c) => c.expect.error?.code !== "wrong_hash"))],
+  ["a stored entry out of seq", (r) => (r.cases.find((c) => c.entries.length > 2).entries[1].seq = 7)],
+  ["a Move by the side not to move", (r) => (r.cases.find((c) => c.entries.length > 2).entries[1].side = "white")],
+  ["a draw offer with the digest of another Position", (r) => (r.cases.find((c) => c.name === "a draw offer with the digest of the Position").append.hash = "1".repeat(64))],
+  ["a Move whose digest disagrees with games.json", (r) => (r.cases[0].entries[0].hash = "1".repeat(64))],
+  ["a v1 entry with result", (r) => (r.cases.find((c) => c.pin === "1.0" && c.append.end).append.result = "0-1")],
+  ["a v2 final Move with no result", (r) => delete r.cases.find((c) => c.pin !== "1.0" && c.append.end && c.expect.status === 201).append.result],
+  ["a timeResult on an open log", (r) => delete r.cases.find((c) => c.closedByTime).closedByTime],
+  ["a wrong_result that gives the stated Result", (r) => { const c = r.cases.find((c) => c.name === "a draw stated on a checkmate"); c.expect.error.result = "1/2-1/2"; }],
+  ["illegal_move on a draw offer", (r) => (r.cases.find((c) => c.name === "a draw offer with the digest of another Position").expect = { status: 422, error: { code: "illegal_move" } })],
+];
+for (const [what, change] of refereeBreaks) {
+  const broken = structuredClone(referee);
+  change(broken);
+  if (refereeProblems(broken, md, games, startDigest).length === 0) failures.push(`self-test: ${what} was not caught`);
+}
+const refereeProseBreaks = [
+  ["the illegal_move row removed from the Errors table", (t) => t.replace("| 422 | `illegal_move` | v3.1:", "| 409 | `illegal_move` | v3.1:")],
+  ["the referee's checks listed in another order", (t) => t.replace(/(\n\| 422 \| `illegal_move` \| A `move`[^\n]*)(\n\| 422 \| `wrong_result` \|[^\n]*)/, "$2$1")],
+];
+for (const [what, change] of refereeProseBreaks) {
+  const changed = change(md);
+  if (changed === md) failures.push(`self-test: ${what}: the prose it changes is gone`);
+  else if (refereeProblems(referee, changed, games, startDigest).length === 0) failures.push(`self-test: ${what} was not caught`);
+}
+
 if (failures.length) {
   for (const f of failures) console.error(`protocol: ${f}`);
   process.exit(1);
@@ -599,5 +733,6 @@ console.log(
     `${v3.requests.length} v3 requests match protocol.md and carry no id or Log code in their paths; ` +
     `${v3.cases.length} cases, ${v3.live.valid.length + v3.live.invalid.length + v3.live.refused.length} live lists and ${v3.page.links.length} page links check; ` +
     `${m21.cases.length} v2.1 match cases and ${m21.races.length} race replay on the Matchmaker model; the offer order holds; ` +
-    `${breaks.length + proseBreaks.length + matchBreaks.length + 3} deliberate breaks are caught`,
+    `${referee.cases.length} referee cases check against games.json and the order of checks; ` +
+    `${breaks.length + proseBreaks.length + matchBreaks.length + 3 + refereeBreaks.length + refereeProseBreaks.length} deliberate breaks are caught`,
 );

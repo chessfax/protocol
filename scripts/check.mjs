@@ -562,6 +562,109 @@ const moves = JSON.parse(read("vectors/moves.json").toString("utf8"));
 const startDigest = moves.cases.find((c) => c.name === "the start Position").digest;
 failures.push(...refereeProblems(referee, md, games, startDigest));
 
+/**
+ * Every problem in [c] (contacts-v3.2.json), derived again through WebCrypto, a second code path
+ * beside the generator's node:crypto ECDH.
+ */
+async function contactProblems(c, md) {
+  const out = [];
+  const { subtle } = globalThis.crypto;
+  const P256 = { name: "ECDH", namedCurve: "P-256" };
+  const bytes = (s) => Buffer.from(s, "base64url");
+  const relayForm = (k) => k.length === 87 && /^[A-Za-z0-9_-]+$/.test(k) && bytes(k).length === 65 && bytes(k)[0] === 4 && bytes(k).toString("base64url") === k;
+  const ecdh = async (own, other) => {
+    const raw = bytes(own.contactKey);
+    const jwk = { kty: "EC", crv: "P-256", d: Buffer.from(own.privateKey, "hex").toString("base64url"), x: raw.subarray(1, 33).toString("base64url"), y: raw.subarray(33).toString("base64url") };
+    const priv = await subtle.importKey("jwk", jwk, P256, false, ["deriveBits"]);
+    const pub = await subtle.importKey("raw", bytes(other.contactKey), P256, false, []);
+    return Buffer.from(await subtle.deriveBits({ name: "ECDH", public: pub }, priv, 256));
+  };
+  for (const d of c.derivation) {
+    const at = `contacts-v3.2 ${d.name}`;
+    let z;
+    try {
+      z = await ecdh(d.white, d.black);
+      const back = await ecdh(d.black, d.white);
+      if (!back.equals(z)) out.push(`${at}: Black's private key and White's contactKey give another z`);
+    } catch (e) {
+      out.push(`${at}: the keys do not import (${e.message})`);
+      continue;
+    }
+    if (z.toString("hex") !== d.z) out.push(`${at}: z is ${z.toString("hex")}`);
+    const [lo, hi] = [d.white.contactKey, d.black.contactKey].sort();
+    const info = `${c.kdf.infoPrefix}.${lo}.${hi}`;
+    if (info !== d.info) out.push(`${at}: info is not the prefix and the two keys in ASCII order`);
+    const ikm = await subtle.importKey("raw", z, "HKDF", false, ["deriveBits"]);
+    const secret = Buffer.from(await subtle.deriveBits({ name: "HKDF", hash: "SHA-256", salt: new Uint8Array(0), info: Buffer.from(info, "ascii") }, ikm, 256));
+    if (secret.toString("hex") !== d.secret) out.push(`${at}: the secret is ${secret.toString("hex")}`);
+    const mac = await subtle.importKey("raw", secret, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    for (const { n, id } of d.ids) {
+      const want = Buffer.from(await subtle.sign("HMAC", mac, Buffer.from(String(n), "ascii"))).toString("hex");
+      if (want !== id) out.push(`${at}: id(${n}) is ${want}`);
+    }
+    if (d.ids.map((i) => i.n).join() !== "1,2,3") out.push(`${at}: the ids are not n = 1 to 3`);
+  }
+  if (!c.derivation.some((d) => d.white.contactKey > d.black.contactKey)) out.push("contacts-v3.2: no pair where Black's key sorts first");
+  const byteOrder = (k1, k2) => Buffer.compare(bytes(k1), bytes(k2)) < 0;
+  if (!c.derivation.some((d) => (d.white.contactKey < d.black.contactKey) !== byteOrder(d.white.contactKey, d.black.contactKey))) out.push("contacts-v3.2: no pair whose ASCII order is not its byte order");
+  if (!c.derivation.some((d) => d.z.startsWith("00"))) out.push("contacts-v3.2: no pair whose z starts with a zero byte");
+  for (const k of c.keys) {
+    const at = `contacts-v3.2 key ${k.name}`;
+    const relay = relayForm(k.contactKey) ? "accept" : "400";
+    if (relay !== k.relay) out.push(`${at}: the Relay's form check gives ${relay}`);
+    let onCurve = relay === "accept";
+    if (onCurve) {
+      try {
+        await subtle.importKey("raw", bytes(k.contactKey), P256, false, []);
+      } catch {
+        onCurve = false;
+      }
+    }
+    if ((onCurve ? "accept" : "refuse") !== k.phone) out.push(`${at}: a phone would ${onCurve ? "accept" : "refuse"} it`);
+  }
+  if (!c.derivation.some((d) => [d.white, d.black].some((k) => bytes(k.contactKey)[1] === 0 || bytes(k.contactKey)[33] === 0))) out.push("contacts-v3.2: no contactKey whose X or Y starts with a zero byte");
+  for (const want of ["x_not_reduced", "off_curve", "compressed_point", "padded", "non_canonical_last_character", "v2_half"]) {
+    if (!c.keys.some((k) => k.name === want)) out.push(`contacts-v3.2: no ${want} key`);
+  }
+  if (!c.keys.some((k) => k.relay === "accept" && k.phone === "refuse")) out.push("contacts-v3.2: no key the Relay stores and a phone refuses");
+  const table = errorTable(md);
+  for (const a of c.appends) {
+    const at = `contacts-v3.2 append ${a.name}`;
+    if (a.expect.code && table.get(a.expect.code) !== a.expect.status) out.push(`${at}: ${a.expect.status} ${a.expect.code} is not in protocol.md "Errors"`);
+    const key = a.append.contactKey;
+    if (key !== undefined && a.append.kind === "contactOffer" && a.append.contact === undefined && !relayForm(key) && a.expect.status !== 400) out.push(`${at}: a contactKey of the wrong form is not refused`);
+  }
+  for (const want of ["offer_with_both_fields", "offer_with_neither_field", "retry_after_forgetting", "second_offer_same_seat"]) {
+    if (!c.appends.some((a) => a.name === want)) out.push(`contacts-v3.2: no ${want} append`);
+  }
+  if (!md.includes(`\`${c.kdf.infoPrefix}\``)) out.push(`contacts-v3.2: protocol.md does not name the info prefix ${c.kdf.infoPrefix}`);
+  return out;
+}
+
+const contacts = JSON.parse(read("vectors/contacts-v3.2.json").toString("utf8"));
+failures.push(...(await contactProblems(contacts, md)));
+const contactBreaks = [
+  ["a secret changed", (c) => (c.derivation[0].secret = "0".repeat(64))],
+  ["an id changed", (c) => (c.derivation[1].ids[2].id = "f".repeat(64))],
+  ["info with the keys in Seat order", (c) => { const d = c.derivation.find((d) => d.white.contactKey > d.black.contactKey); d.info = `${c.kdf.infoPrefix}.${d.white.contactKey}.${d.black.contactKey}`; }],
+  ["info with the keys in byte order", (c) => {
+    const d = c.derivation.find((d) => d.name === "ascii_order_is_not_byte_order");
+    const [lo, hi] = [d.white.contactKey, d.black.contactKey].sort((x, y) => Buffer.compare(Buffer.from(x, "base64url"), Buffer.from(y, "base64url")));
+    d.info = `${c.kdf.infoPrefix}.${lo}.${hi}`;
+  }],
+  ["Black's private key swapped for another", (c) => (c.derivation[0].black.privateKey = c.derivation[1].black.privateKey)],
+  ["z with its leading zero stripped", (c) => { const d = c.derivation.find((d) => d.z.startsWith("00")); d.z = d.z.slice(2); }],
+  ["a retry after forgetting refused", (c) => (c.appends.find((a) => a.name === "retry_after_forgetting").expect = { status: 409, code: "seq_conflict" }) && c.appends.splice(c.appends.findIndex((a) => a.name === "retry_after_forgetting"), 1)],
+  ["an append answered with a code the Errors table lacks", (c) => (c.appends[1].expect.code = "bad_contact")],
+  ["an off-curve key a phone accepts", (c) => (c.keys.find((k) => k.name === "off_curve").phone = "accept")],
+  ["a padded key the Relay accepts", (c) => (c.keys.find((k) => k.name === "padded").relay = "accept")],
+];
+for (const [what, change] of contactBreaks) {
+  const broken = structuredClone(contacts);
+  change(broken);
+  if ((await contactProblems(broken, md)).length === 0) failures.push(`self-test: ${what} was not caught`);
+}
+
 // Each break below must be caught, or the check has stopped checking it.
 const clone = () => structuredClone(v3);
 const breaks = [
@@ -734,5 +837,6 @@ console.log(
     `${v3.cases.length} cases, ${v3.live.valid.length + v3.live.invalid.length + v3.live.refused.length} live lists and ${v3.page.links.length} page links check; ` +
     `${m21.cases.length} v2.1 match cases and ${m21.races.length} race replay on the Matchmaker model; the offer order holds; ` +
     `${referee.cases.length} referee cases check against games.json and the order of checks; ` +
-    `${breaks.length + proseBreaks.length + matchBreaks.length + 3 + refereeBreaks.length + refereeProseBreaks.length} deliberate breaks are caught`,
+    `${contacts.derivation.length} Contact derivations and ${contacts.keys.length} Contact keys check through WebCrypto; ` +
+    `${breaks.length + proseBreaks.length + matchBreaks.length + 3 + refereeBreaks.length + refereeProseBreaks.length + contactBreaks.length} deliberate breaks are caught`,
 );

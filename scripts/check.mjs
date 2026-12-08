@@ -29,7 +29,7 @@ if (lines.length !== 1296) failures.push(`eff_short_wordlist_1.txt has ${lines.l
 const EFF = new Set(lines.map((l) => l.split("\t")[1]));
 
 // Every word a v3 path may hold. A new path needs its words added here, where a reviewer sees them.
-const PATH_WORDS = new Set(["v3", "games", "join", "invites", "redeem", "cancel", "sync", "events", "live", "ticket", "match", "contact", "open", "read", "log", "day", "entry", "find"]);
+const PATH_WORDS = new Set(["v3", "games", "join", "invites", "redeem", "cancel", "sync", "events", "live", "ticket", "match", "switch", "contact", "open", "read", "log", "day", "entry", "find"]);
 const TICKET_LENGTH = 134;
 
 // The page's own paths and query words, pinned here and not read from the file being checked: a
@@ -43,7 +43,7 @@ const PINS = ["1.0", "2.0", "3.0"];
 const GAMEV = ["2.0", "3.0"];
 const defaultPin = (majors) => (majors.includes(2) ? "2.0" : "3.0");
 // The requests whose answer hands a client a Game, and so must say its pin in v.
-const HANDS_A_GAME = ["games_create", "invite_redeem", "game_join", "contact_invite_open", "contact_invite_redeem", "match_read", "match_cancel"];
+const HANDS_A_GAME = ["games_create", "invite_redeem", "game_join", "contact_invite_open", "contact_invite_redeem", "match_read", "match_cancel", "match_switch"];
 const isSecret = (s) => /^[A-Za-z0-9_-]{43}$/.test(s) && Buffer.from(s, "base64url").length === 32 && Buffer.from(s, "base64url").toString("base64url") === s;
 
 /** Each row of the table in [section] of protocol.md: its method and path, and its last column. */
@@ -188,8 +188,17 @@ export function problems(v3, md, codes) {
     }
     if (ok && c.extra && "v" in c.extra && !PINS.includes(c.extra.v)) out.push(`${where}: answers v ${c.extra.v}, which is not a pin`);
     if (c.extra?.status === "matched" && c.extra.v !== defaultPin(c.relayMajors)) out.push(`${where}: a pairing gets pin ${c.extra.v}, not the default pin`);
+    if (c.request.method === "POST" && p === "/v3/match/switch") {
+      if (ok && c.extra?.status !== "matched") out.push(`${where}: a switch that succeeds must answer matched`);
+      const tc = body?.timeControl;
+      const badTimeControl = typeof tc?.kind !== "string" ? "bad_request" : tc.kind !== "correspondence" ? "unsupported_time_control" : ![1, 3, 7].includes(tc.days) ? "bad_request" : null;
+      if (/^3\.\d+$/.test(body?.v ?? "")) {
+        if (badTimeControl && c.code !== badTimeControl) out.push(`${where}: a switch with a malformed timeControl must get 400 ${badTimeControl} (step 10), before the bearer`);
+        if (!badTimeControl && !c.request.headers.Authorization && c.code !== "bad_seat_secret") out.push(`${where}: a well-formed switch with no bearer must get 401 bad_seat_secret (step 11)`);
+      }
+    }
   }
-  for (const want of ["malformed_game_id", "unsealed_day", "append_v3_on_v2_game", "v3_append_on_v1_game", "v3_append_on_v2_game", "v2_after_retirement", "query_string", "empty_query_string", "missing_body", "rematch_offer", "v3_create_gamev_1", "v3_rematch_of_v2_game_after_flip", "cross_major_pairing", "not_found", "method_not_allowed", "rate_limited_find", "v2_log_index_after_retirement", "v2_log_day_after_retirement", "seat_hash_header_ignored_v2"]) {
+  for (const want of ["malformed_game_id", "unsealed_day", "append_v3_on_v2_game", "v3_append_on_v1_game", "v3_append_on_v2_game", "v2_after_retirement", "query_string", "empty_query_string", "missing_body", "rematch_offer", "v3_create_gamev_1", "v3_rematch_of_v2_game_after_flip", "cross_major_pairing", "switch_pairing_default_pin", "switch_no_ticket_waiting", "switch_missing_bearer", "switch_bad_time_control", "not_found", "method_not_allowed", "rate_limited_find", "v2_log_index_after_retirement", "v2_log_day_after_retirement", "seat_hash_header_ignored_v2"]) {
     if (!v3.cases.some((c) => c.name === want)) out.push(`cases: no ${want} case`);
   }
   if (!v3.sync.response.body.results.some((r) => r.ok === false) || v3.sync.response.status !== 200) out.push(`sync: no per-Game error inside a 200`);
@@ -422,6 +431,12 @@ const breaks = [
   ["a bare ? not refused", (v) => (v.cases.find((c) => c.name === "empty_query_string").status = 200)],
   ["a live ticket whose last character is not canonical", (v) => v.live.valid.push({ header: v.live.invalid.find((c) => c.why.includes("canonical")).header, ticket: "x" })],
   ["the cross-major pairing case removed", (v) => (v.cases = v.cases.filter((c) => c.name !== "cross_major_pairing"))],
+  ["a switch answer with no pin", (v) => delete v.requests.find((r) => r.name === "match_switch").response.body.v],
+  ["a switch pairing given the Tickets' 3.0 while major 2 is served", (v) => (v.cases.find((c) => c.name === "switch_pairing_default_pin").extra.v = "3.0")],
+  ["a switch whose 401 comes before a malformed timeControl", (v) => Object.assign(v.cases.find((c) => c.name === "switch_bad_time_control"), { status: 401, code: "bad_seat_secret" })],
+  ["a well-formed switch with no bearer not answered 401", (v) => Object.assign(v.cases.find((c) => c.name === "switch_missing_bearer"), { status: 404, code: "ticket_not_found" })],
+  ["a switch that succeeds with no matched answer", (v) => delete v.cases.find((c) => c.name === "switch_pairing_default_pin").extra],
+  ["the switch's no_ticket_waiting case removed", (v) => (v.cases = v.cases.filter((c) => c.name !== "switch_no_ticket_waiting"))],
 ];
 for (const [what, change] of breaks) {
   const broken = clone();
@@ -430,6 +445,7 @@ for (const [what, change] of breaks) {
 }
 const proseBreaks = [
   ["a prose table row missing from the vectors", (m) => m.replace("| `POST /v3/find` |", "| `POST /v3/search` |")],
+  ["the v3 switch row missing from the table", (m) => m.replace(/^\| `POST \/v3\/match\/switch` \|.*\n/m, "")],
   ["a page path added to the prose only", (m) => m.replace("- The page's paths are `/` and `/play/`.", "- The page's paths are `/`, `/log/` and `/play/`.")],
   ["a query word added to the prose only", (m) => m.replace("`check` with `1`.", "`check` with `1`; `game` with `1`.")],
   ["the prose's times bound raised", (m) => m.replace("whole number from 1 to 40", "whole number from 1 to 400")],

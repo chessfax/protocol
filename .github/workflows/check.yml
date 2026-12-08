@@ -20,3 +20,14 @@ jobs:
         with:
           node-version: "22"
       - run: node scripts/check.mjs
+
+  cross-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install chess==1.11.2
+      - run: python scripts/cross-check.py

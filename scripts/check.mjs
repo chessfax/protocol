@@ -1,6 +1,6 @@
-// Checks what every client relies on: each JSON file parses; the word list is the EFF short word list
-// 1, byte for byte; and vectors/requests-v3.json keeps every id out of request paths, query strings
-// and the page's own URLs, agrees with the tables and the page rules of protocol.md, states each
+// Checks what every client relies on: each JSON file parses; the rules files match
+// vectors/manifest.json; the word list is the EFF short word list 1, byte for byte; and
+// vectors/requests-v3.json keeps every id out of request paths, query strings and the page's own URLs, agrees with the tables and the page rules of protocol.md, states each
 // Game's pin where an answer hands one over, and holds valid examples. It then breaks the vectors
 // and the prose on purpose and checks that each break is caught.
 // Run: node scripts/check.mjs
@@ -11,13 +11,55 @@ const root = new URL("..", import.meta.url);
 const read = (path) => readFileSync(new URL(path, root));
 const failures = [];
 
-const json = ["commons.json", "limits.json", ...readdirSync(new URL("vectors/", root)).map((f) => `vectors/${f}`)];
+const json = ["commons.json", "limits.json", ...readdirSync(new URL("vectors/", root)).filter((f) => f.endsWith(".json")).map((f) => `vectors/${f}`)];
 for (const path of json) {
+  let parsed;
   try {
-    JSON.parse(read(path).toString("utf8"));
+    parsed = JSON.parse(read(path).toString("utf8"));
   } catch (e) {
     failures.push(`${path} does not parse: ${e.message}`);
+    continue;
   }
+  if (path.startsWith("vectors/") && Array.isArray(parsed.cases)) {
+    const names = parsed.cases.map((c) => c.name).filter((n) => typeof n === "string");
+    const repeated = names.filter((n, i) => names.indexOf(n) !== i);
+    if (repeated.length) failures.push(`${path}: case names repeat: ${[...new Set(repeated)].join(", ")}`);
+  }
+}
+
+// The rules conformance files: manifest.json names each with its case count and SHA-256, so an empty or
+// cut-short file fails here and in every runner.
+const FORMAT = 2;
+const REQUIRED = {
+  "perft.json": ["name", "fen", "counts"],
+  "moves.json": ["name", "fen", "canonicalFen", "digest", "moves"],
+  "results.json": ["name", "fen", "result"],
+  "games.json": ["name", "moves", "san", "fens", "digests", "result"],
+  "refusals.json": ["name"],
+};
+const manifest = JSON.parse(read("vectors/manifest.json").toString("utf8"));
+if (manifest.format !== FORMAT) failures.push(`vectors/manifest.json: format ${manifest.format}, expected ${FORMAT}`);
+const listed = Object.keys(manifest.files ?? {}).sort();
+if (JSON.stringify(listed) !== JSON.stringify(Object.keys(REQUIRED).sort())) failures.push(`vectors/manifest.json lists ${listed.join(", ")}`);
+let rulesCases = 0;
+for (const [file, fields] of Object.entries(REQUIRED)) {
+  const entry = manifest.files?.[file];
+  if (!entry) continue;
+  const bytes = read(`vectors/${file}`);
+  const sha = createHash("sha256").update(bytes).digest("hex");
+  if (sha !== entry.sha256) failures.push(`vectors/${file}: sha256 ${sha}, manifest.json says ${entry.sha256}`);
+  let cases;
+  try {
+    cases = JSON.parse(bytes.toString("utf8")).cases ?? [];
+  } catch {
+    continue;
+  }
+  if (cases.length !== entry.cases || cases.length === 0) failures.push(`vectors/${file}: ${cases.length} cases, manifest.json says ${entry.cases}`);
+  for (const c of cases) {
+    const missing = fields.filter((f) => !(f in c));
+    if (missing.length) failures.push(`vectors/${file}: ${c.name ?? "a case"} has no ${missing.join(", ")}`);
+  }
+  rulesCases += cases.length;
 }
 
 const WORDLIST_SHA256 = "8f5ca830b8bffb6fe39c9736c024a00a6a6411adb3f83a9be8bfeeb6e067ae69";
@@ -510,7 +552,7 @@ if (failures.length) {
   process.exit(1);
 }
 console.log(
-  `protocol: ${json.length} JSON files parse; the word list is the EFF short word list 1 (1296 words); ` +
+  `protocol: ${json.length} JSON files parse; ${rulesCases} rules cases match vectors/manifest.json; the word list is the EFF short word list 1 (1296 words); ` +
     `${v3.requests.length} v3 requests match protocol.md and carry no id or Log code in their paths; ` +
     `${v3.cases.length} cases, ${v3.live.valid.length + v3.live.invalid.length + v3.live.refused.length} live lists and ${v3.page.links.length} page links check; ` +
     `${m21.cases.length} v2.1 match cases and ${m21.races.length} race replay on the Matchmaker model; the offer order holds; ` +

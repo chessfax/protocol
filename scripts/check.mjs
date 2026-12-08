@@ -231,10 +231,29 @@ export function problems(v3, md, codes) {
 /**
  * A model of the v2.1 Matchmaker, as protocol.md "Find an opponent" and "Switching Time Control
  * (v2.1)" state it: Tickets in the order they were opened, paired first in first out on the same
- * days; a waiting answer lists, and a switch joins, only Tickets opened before the caller's.
+ * days; a waiting answer lists, and a switch joins, only Tickets opened before the caller's. The list
+ * is in offer order: by when each Time Control's oldest Ticket was opened, then, inside a group of
+ * Time Controls opened within SIMILAR_WAIT_MS of the group's first, nearest the caller's days, then
+ * shorter. Tickets are opened at the minute given, or 120 minutes after the one before.
  */
+const SIMILAR_WAIT_MS = 3_600_000;
+
+/** [waiting] ({days, opened} per Time Control) in offer order for a caller at [own] days. */
+export function offerOrder(waiting, own) {
+  const near = (a, b) => Math.abs(a.days - own) - Math.abs(b.days - own) || a.days - b.days;
+  const byAge = [...waiting].sort((a, b) => a.opened - b.opened || near(a, b));
+  const groups = [];
+  for (const w of byAge) {
+    const g = groups.at(-1);
+    if (g && w.opened - g[0].opened <= SIMILAR_WAIT_MS) g.push(w);
+    else groups.push([w]);
+  }
+  return groups.flatMap((g) => g.sort(near)).map((w) => w.days);
+}
+
 function matchmakerModel() {
   const tickets = [];
+  let clock = -120;
   let games = 0;
   const find = (name) => tickets.find((t) => t.name === name);
   const tcOf = (days) => ({ kind: "correspondence", days });
@@ -242,7 +261,9 @@ function matchmakerModel() {
   const answer = (t) => {
     if (t.game !== null) return { status: 200, body: { status: "matched", timeControl: tcOf(t.days) }, game: t.game };
     const older = tickets.slice(0, tickets.indexOf(t));
-    const elsewhere = [...new Set(older.filter((o) => o.game === null && o.days !== t.days).map((o) => o.days))].sort((a, b) => a - b);
+    const oldest = new Map();
+    for (const o of older) if (o.game === null && o.days !== t.days && !oldest.has(o.days)) oldest.set(o.days, o.at);
+    const elsewhere = offerOrder([...oldest].map(([days, opened]) => ({ days, opened })), t.days);
     const body = { status: "waiting" };
     if (elsewhere.length) body.waitingTimeControls = elsewhere.map(tcOf);
     return { status: 200, body };
@@ -263,10 +284,11 @@ function matchmakerModel() {
     return null;
   };
   return {
-    open(name, days) {
+    open(name, days, minute) {
       const existing = find(name);
       if (existing) return answer(existing);
-      const t = { name, days, game: null };
+      clock = minute ?? clock + 120;
+      const t = { name, days, at: clock * 60_000, game: null };
       const partner = tickets.find((o) => o.game === null && o.days === days);
       tickets.push(t);
       if (partner) pair(t, partner);
@@ -297,6 +319,8 @@ export function matchProblems(m, md) {
   const table = errorTable(md);
   if (table.get(m.refusal.code) !== m.refusal.status) out.push(`match-v2.1: the refusal ${m.refusal.status} ${m.refusal.code} is not in protocol.md "Errors"`);
   if (!/^\| `POST \/v2\/match\/switch` \| the Ticket's seat secret \|/m.test(md)) out.push(`protocol.md "Endpoints" has no POST /v2/match/switch row`);
+  if (!md.includes("SIMILAR_WAIT_MS = 3,600,000 (1 hour)")) out.push(`protocol.md "Offer order" does not state SIMILAR_WAIT_MS = 3,600,000 (1 hour)`);
+  if (m.similarWaitMs !== SIMILAR_WAIT_MS) out.push(`match-v2.1: similarWaitMs is ${m.similarWaitMs}, not ${SIMILAR_WAIT_MS}`);
   if (`${m.switch.method} ${m.switch.path}` !== "POST /v2/match/switch") out.push(`match-v2.1: the switch is ${m.switch.method} ${m.switch.path}`);
   const strip = (body) => JSON.parse(JSON.stringify(body, (k, v) => (m.anyValue.includes(k) ? undefined : v)));
   const shape = (body) => JSON.stringify(body, (k, v) => (m.anyValue.includes(k) ? typeof v : v));
@@ -326,7 +350,7 @@ export function matchProblems(m, md) {
   };
   for (const c of m.cases) {
     const model = matchmakerModel();
-    for (const b of c.before) model.open(b.ticket, b.timeControl.days);
+    for (const b of c.before) model.open(b.ticket, b.timeControl.days, b.openedAtMinute);
     const games = {};
     compare(`match-v2.1 ${c.name}`, c.response, model.send(c.request), games);
     for (const a of c.after) compare(`match-v2.1 ${c.name} after ${a.ticket}`, a.response, model.send({ method: "GET", path: "/v2/match", bearer: a.ticket, body: null }), games);
@@ -336,14 +360,14 @@ export function matchProblems(m, md) {
     // Either order is allowed; each must give winner, then loser, then loserAfter for the loser.
     for (const order of [[0, 1], [1, 0]]) {
       const model = matchmakerModel();
-      for (const b of r.before) model.open(b.ticket, b.timeControl.days);
+      for (const b of r.before) model.open(b.ticket, b.timeControl.days, b.openedAtMinute);
       const where = `match-v2.1 ${r.name} (${r.requests[order[0]].bearer} first)`;
       compare(`${where} winner`, r.winner, model.send(r.requests[order[0]]), {});
       compare(`${where} loser`, r.loser, model.send(r.requests[order[1]]), {});
       compare(`${where} loser after`, r.loserAfter, model.send({ method: "GET", path: "/v2/match", bearer: r.requests[order[1]].bearer, body: null }), {});
     }
   }
-  for (const want of ["waiting_alone", "waiting_with_others_elsewhere", "read_excludes_own_ticket", "switch_pairs", "switch_no_ticket_waiting", "switch_to_later_ticket", "switch_already_matched", "switch_unknown_ticket"]) {
+  for (const want of ["waiting_alone", "waiting_with_others_elsewhere", "offer_order_similar_wait_nearest_first", "offer_order_longer_wait_first", "read_excludes_own_ticket", "switch_pairs", "switch_no_ticket_waiting", "switch_to_later_ticket", "switch_already_matched", "switch_unknown_ticket"]) {
     if (!m.cases.some((c) => c.name === want)) out.push(`match-v2.1: no ${want} case`);
   }
   if (!m.races.some((r) => r.name === "two_switches_one_ticket")) out.push(`match-v2.1: no two_switches_one_ticket race`);
@@ -416,7 +440,25 @@ for (const [what, change] of proseBreaks) {
   else if (problems(v3, changed, codes).length === 0) failures.push(`self-test: ${what} was not caught`);
 }
 
+// The offer order itself, on lists v2's three Time Controls cannot make: groups never chain, the
+// hour is inclusive, and inside a group nearer comes first, then shorter.
+const minute = 60_000;
+for (const [what, waiting, own, want] of [
+  ["no chain", [{ days: 1, opened: 0 }, { days: 3, opened: 50 * minute }, { days: 7, opened: 100 * minute }], 5, [3, 1, 7]],
+  ["exactly an hour is similar", [{ days: 1, opened: 0 }, { days: 3, opened: 60 * minute }], 7, [3, 1]],
+  ["an hour and a millisecond is not", [{ days: 1, opened: 0 }, { days: 3, opened: 60 * minute + 1 }], 7, [1, 3]],
+  ["equally near: shorter first", [{ days: 7, opened: 0 }, { days: 3, opened: 10 * minute }], 5, [3, 7]],
+  ["same time: nearer first", [{ days: 1, opened: 0 }, { days: 7, opened: 0 }, { days: 14, opened: 200 * minute }], 3, [1, 7, 14]],
+]) {
+  const got = offerOrder(waiting, own);
+  if (JSON.stringify(got) !== JSON.stringify(want)) failures.push(`offer order, ${what}: ${JSON.stringify(got)}, not ${JSON.stringify(want)}`);
+}
+
 const matchBreaks = [
+  ["a similar wait not broken by nearest", (m) => m.cases.find((c) => c.name === "offer_order_similar_wait_nearest_first").response.body.waitingTimeControls.reverse()],
+  ["a longer wait not first", (m) => m.cases.find((c) => c.name === "offer_order_longer_wait_first").response.body.waitingTimeControls.reverse()],
+  ["61 minutes counted as a similar wait", (m) => (m.cases.find((c) => c.name === "offer_order_similar_wait_nearest_first").before[1].openedAtMinute = 61)],
+  ["a vector with another similar wait", (m) => (m.similarWaitMs = 7_200_000)],
   ["waitingTimeControls out of order", (m) => m.cases.find((c) => c.name === "waiting_with_others_elsewhere").response.body.waitingTimeControls.reverse()],
   ["waitingTimeControls listing the caller's own Time Control", (m) => m.cases.find((c) => c.name === "read_excludes_own_ticket").response.body.waitingTimeControls.push({ kind: "correspondence", days: 3 })],
   ["an empty waitingTimeControls on the 2.0 answer", (m) => (m.cases.find((c) => c.name === "waiting_alone").response.body.waitingTimeControls = [])],
@@ -440,6 +482,7 @@ for (const [what, change] of matchBreaks) {
 for (const [what, change] of [
   ["the switch's Endpoints row removed", (t) => t.replace("| `POST /v2/match/switch` |", "| `POST /v2/match/move` |")],
   ["the refusal's Errors row removed", (t) => t.replace("| 409 | `no_ticket_waiting` |", "| 409 | `nobody_waiting` |")],
+  ["another similar wait in the prose", (t) => t.replace("SIMILAR_WAIT_MS = 3,600,000 (1 hour)", "SIMILAR_WAIT_MS = 7,200,000 (2 hours)")],
 ]) {
   const changed = change(md);
   if (changed === md) failures.push(`self-test: ${what}: the prose it changes is gone`);
@@ -454,6 +497,6 @@ console.log(
   `protocol: ${json.length} JSON files parse; the word list is the EFF short word list 1 (1296 words); ` +
     `${v3.requests.length} v3 requests match protocol.md and carry no id or Log code in their paths; ` +
     `${v3.cases.length} cases, ${v3.live.valid.length + v3.live.invalid.length + v3.live.refused.length} live lists and ${v3.page.links.length} page links check; ` +
-    `${m21.cases.length} v2.1 match cases and ${m21.races.length} race replay on the Matchmaker model; ` +
-    `${breaks.length + proseBreaks.length + matchBreaks.length + 2} deliberate breaks are caught`,
+    `${m21.cases.length} v2.1 match cases and ${m21.races.length} race replay on the Matchmaker model; the offer order holds; ` +
+    `${breaks.length + proseBreaks.length + matchBreaks.length + 3} deliberate breaks are caught`,
 );

@@ -230,17 +230,28 @@ export function problems(v3, md, codes) {
     }
     if (ok && c.extra && "v" in c.extra && !PINS.includes(c.extra.v)) out.push(`${where}: answers v ${c.extra.v}, which is not a pin`);
     if (c.extra?.status === "matched" && c.extra.v !== defaultPin(c.relayMajors)) out.push(`${where}: a pairing gets pin ${c.extra.v}, not the default pin`);
+    if (c.code === "ticket_matched" && (c.extra?.status !== "matched" || !PINS.includes(c.extra?.v))) out.push(`${where}: ticket_matched must carry the matched answer and the Game's pin in v`);
+    const waiting = c.extra?.waitingTimeControls;
+    if (waiting !== undefined) {
+      const earlier = (c.before ?? []).filter((b) => /^\/v[23]\/match$/.test(b.path)).map((b) => b.body?.timeControl?.days);
+      if (c.extra.status !== "waiting" || !Array.isArray(waiting) || waiting.length === 0) out.push(`${where}: waitingTimeControls must be a non-empty list on a waiting answer`);
+      else if (waiting.some((t) => JSON.stringify(Object.keys(t)) !== '["kind","days"]' || t.days === body?.timeControl?.days || !earlier.includes(t.days)))
+        out.push(`${where}: waitingTimeControls lists the caller's own Time Control, one no earlier Ticket waits at, or one not in canonical form`);
+    }
     if (c.request.method === "POST" && p === "/v3/match/switch") {
       if (ok && c.extra?.status !== "matched") out.push(`${where}: a switch that succeeds must answer matched`);
       const tc = body?.timeControl;
       const badTimeControl = typeof tc?.kind !== "string" ? "bad_request" : tc.kind !== "correspondence" ? "unsupported_time_control" : ![1, 3, 7].includes(tc.days) ? "bad_request" : null;
       if (/^3\.\d+$/.test(body?.v ?? "")) {
         if (badTimeControl && c.code !== badTimeControl) out.push(`${where}: a switch with a malformed timeControl must get 400 ${badTimeControl} (step 10), before the bearer`);
-        if (!badTimeControl && !c.request.headers.Authorization && c.code !== "bad_seat_secret") out.push(`${where}: a well-formed switch with no bearer must get 401 bad_seat_secret (step 11)`);
+        const bearer = c.request.headers?.Authorization?.replace(/^Bearer /, "");
+        if (!badTimeControl && !bearer && c.code !== "bad_seat_secret") out.push(`${where}: a well-formed switch with no bearer must get 401 bad_seat_secret (step 11)`);
+        const opened = (c.before ?? []).some((b) => /^\/v[23]\/match$/.test(b.path) && b.body?.seatSecret === bearer);
+        if (!badTimeControl && bearer && !opened && c.code !== "ticket_not_found") out.push(`${where}: a switch whose bearer opened no Ticket must get 404 ticket_not_found`);
       }
     }
   }
-  for (const want of ["malformed_game_id", "unsealed_day", "append_v3_on_v2_game", "v3_append_on_v1_game", "v3_append_on_v2_game", "v2_after_retirement", "query_string", "empty_query_string", "missing_body", "rematch_offer", "v3_create_gamev_1", "v3_rematch_of_v2_game_after_flip", "cross_major_pairing", "switch_pairing_default_pin", "switch_no_ticket_waiting", "switch_missing_bearer", "switch_bad_time_control", "not_found", "method_not_allowed", "rate_limited_find", "v2_log_index_after_retirement", "v2_log_day_after_retirement", "seat_hash_header_ignored_v2"]) {
+  for (const want of ["malformed_game_id", "unsealed_day", "append_v3_on_v2_game", "v3_append_on_v1_game", "v3_append_on_v2_game", "v2_after_retirement", "query_string", "empty_query_string", "missing_body", "rematch_offer", "v3_create_gamev_1", "v3_rematch_of_v2_game_after_flip", "cross_major_pairing", "switch_pairing_default_pin", "switch_no_ticket_waiting", "switch_missing_bearer", "switch_bad_time_control", "switch_ticket_matched", "switch_ticket_not_found", "waiting_time_controls_v3", "not_found", "method_not_allowed", "rate_limited_find", "v2_log_index_after_retirement", "v2_log_day_after_retirement", "seat_hash_header_ignored_v2"]) {
     if (!v3.cases.some((c) => c.name === want)) out.push(`cases: no ${want} case`);
   }
   if (!v3.sync.response.body.results.some((r) => r.ok === false) || v3.sync.response.status !== 200) out.push(`sync: no per-Game error inside a 200`);
@@ -479,6 +490,12 @@ const breaks = [
   ["a well-formed switch with no bearer not answered 401", (v) => Object.assign(v.cases.find((c) => c.name === "switch_missing_bearer"), { status: 404, code: "ticket_not_found" })],
   ["a switch that succeeds with no matched answer", (v) => delete v.cases.find((c) => c.name === "switch_pairing_default_pin").extra],
   ["the switch's no_ticket_waiting case removed", (v) => (v.cases = v.cases.filter((c) => c.name !== "switch_no_ticket_waiting"))],
+  ["a switch's ticket_matched with no pin", (v) => delete v.cases.find((c) => c.name === "switch_ticket_matched").extra.v],
+  ["a switch's ticket_matched with no matched answer", (v) => delete v.cases.find((c) => c.name === "switch_ticket_matched").extra],
+  ["a switch whose bearer opened no Ticket answered no_ticket_waiting", (v) => Object.assign(v.cases.find((c) => c.name === "switch_ticket_not_found"), { status: 409, code: "no_ticket_waiting" })],
+  ["v3 waitingTimeControls listing the caller's own Time Control", (v) => v.cases.find((c) => c.name === "waiting_time_controls_v3").extra.waitingTimeControls.push({ kind: "correspondence", days: 3 })],
+  ["v3 waitingTimeControls listing a Time Control no one waits at", (v) => (v.cases.find((c) => c.name === "waiting_time_controls_v3").extra.waitingTimeControls[0].days = 1)],
+  ["the v3 waitingTimeControls case removed", (v) => (v.cases = v.cases.filter((c) => c.name !== "waiting_time_controls_v3"))],
 ];
 for (const [what, change] of breaks) {
   const broken = clone();

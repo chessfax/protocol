@@ -21,6 +21,7 @@ jobs:
           node-version: "22"
       - run: node scripts/check.mjs
       - run: node scripts/contact-vectors.mjs --check
+      - run: node scripts/rules-vectors.mjs
 
   cross-check:
     runs-on: ubuntu-latest
@@ -33,3 +34,11 @@ jobs:
       - run: pip install chess==1.11.2
       - run: python scripts/cross-check.py
       - run: python scripts/referee-vectors.py --check
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: 200 random Games from python-chess replayed through rules/chess.js
+        shell: bash
+        env:
+          SEED: pr-${{ github.sha }}
+        run: python scripts/random-games.py --seed "$SEED" --games 200 | node rules/check-games.mjs --expect 200

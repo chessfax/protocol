@@ -57,13 +57,15 @@ def game(seed, index, fens):
     while True:
         legal = list(board.legal_moves)
         result = automatic(board)
-        ply = {"legal": " ".join(sorted(m.uci() for m in legal)), "digest": digest(board), "result": result}
+        ply = {"legal": " ".join(sorted(m.uci() for m in legal)), "digest": digest(board),
+               "halfmove": board.halfmove_clock, "result": result}
         if result is None:
             ply["onTime"] = on_time(board, board.turn)
         plies.append(ply)
         if result is not None or len(moves) == MAX_MOVES:
             break
         move = choose(board, legal, rng, back_and_forth)
+        ply["san"] = board.san(move)
         moves.append(move.uci())
         board.push(move)
     line = {"by": f"python-chess {chess.__version__}", "seed": str(seed), "game": index}

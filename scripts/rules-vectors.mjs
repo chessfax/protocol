@@ -7,8 +7,7 @@
 // one line per disagreement and the checks passed, failed and skipped per file, and exits non-zero on
 // any failure, on a file manifest.json does not vouch for, or on skips other than those in SKIPS.
 //
-// chess.js keeps no fullmove number, so a canonical FEN is compared on its first five fields. The FEN
-// reader lives here, not in chess.js.
+// chess.js keeps no fullmove number, so a canonical FEN is compared on its first five fields.
 
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -17,7 +16,9 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const CHESS = resolve(process.argv[2] ?? join(ROOT, "rules", "chess.js"));
-const { replay, legalMoves, playMove, positionKey, timeResult, squareName, squareOf } = await import(pathToFileURL(CHESS).href);
+const { replay, legalMoves, playMove, positionKey, timeResult, squareName } = await import(pathToFileURL(CHESS).href);
+// The FEN reader and the Result on the wire are rules/check-games.mjs's, from beside the chess.js under test.
+const { readFen, wireResult: result } = await import(pathToFileURL(join(dirname(CHESS), "check-games.mjs")).href);
 const VECTORS = join(ROOT, "vectors");
 
 const FORMAT = 2;
@@ -29,9 +30,9 @@ const REQUIRED = {
   "refusals.json": ["name"],
 };
 
-// What chess.js cannot compute, by file and reason, and how many vector values each covers. The page
-// replays Moves only: it has no resignation or draw offer, and reads no FEN. Any other
-// skip, or another count, fails the run.
+// What chess.js cannot compute, by file and reason, and how many vector values each covers. It
+// replays Moves only: it has no resignation or draw offer, and reads no FEN (this runner's reader is
+// not the rules'). Any other skip, or another count, fails the run.
 const SKIPS = {
   "games.json": { "a Result given by a Game Event other than a Move": 9 },
   "refusals.json": {
@@ -80,35 +81,6 @@ async function vectors(file) {
   return cases;
 }
 
-/** A FEN as chess.js's Position: { board, white, castling (in KQkq order), ep, halfmove }. */
-function readFen(fen) {
-  const fields = fen.split(" ");
-  if (fields.length !== 6) throw new Error(`a FEN has six fields: ${fen}`);
-  const [rows, side, castling, ep, halfmove] = fields;
-  const board = Array(64).fill("");
-  const ranks = rows.split("/");
-  if (ranks.length !== 8) throw new Error(`a FEN has eight ranks: ${fen}`);
-  ranks.forEach((row, i) => {
-    let file = 0;
-    for (const c of row) {
-      if (/[1-8]/.test(c)) file += Number(c);
-      else if (/[pnbrqkPNBRQK]/.test(c) && file < 8) board[(7 - i) * 8 + file++] = c;
-      else throw new Error(`a FEN rank is eight squares of pieces and digits: ${fen}`);
-    }
-    if (file !== 8) throw new Error(`a FEN rank is eight squares of pieces and digits: ${fen}`);
-  });
-  if (!/^[wb]$/.test(side) || !/^(-|K?Q?k?q?)$/.test(castling) || !/^(-|[a-h][36])$/.test(ep) || !/^\d+$/.test(halfmove)) {
-    throw new Error(`a FEN's side, castling, en passant and halfmove fields: ${fen}`);
-  }
-  return {
-    board,
-    white: side === "w",
-    castling: castling === "-" ? "" : castling,
-    ep: ep === "-" ? -1 : squareOf(ep),
-    halfmove: Number(halfmove),
-  };
-}
-
 /** The canonical FEN's first five fields: chess.js keeps no fullmove number. */
 const canonicalFen = (pos) => `${positionKey(pos)} ${pos.halfmove}`;
 
@@ -118,14 +90,6 @@ const uci = (m) => squareName(m.from) + squareName(m.to) + m.promo;
 const start = (c) => (c.start ? readFen(c.start) : undefined);
 const onlyMoves = (events) => events.every((e) => typeof e === "string");
 
-/** chess.js's `end` for [pos] as a Result on the wire, or null. */
-function result(end, pos) {
-  if (end === null) return null;
-  if (end === "checkmate") return { result: pos.white ? "0-1" : "1-0", reason: "checkmate" };
-  const reason = { stalemate: "stalemate", insufficient: "insufficientMaterial", repetition: "repetition", "fifty-move": "fiftyMoveRule" }[end];
-  if (!reason) throw new Error(`chess.js gave an end the runner does not know: ${end}`);
-  return { result: "1/2-1/2", reason };
-}
 
 /** Perft counts for depths 1..[depth], one walk: a node's legal Moves count at its depth. */
 function perft(pos, depth) {

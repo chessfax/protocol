@@ -37,4 +37,7 @@ jobs:
         with:
           node-version: "22"
       - name: 200 random Games from python-chess replayed through rules/chess.js
-        run: python scripts/random-games.py --seed "pr-${{ github.sha }}" --games 200 | node rules/check-games.mjs
+        shell: bash
+        env:
+          SEED: pr-${{ github.sha }}
+        run: python scripts/random-games.py --seed "$SEED" --games 200 | node rules/check-games.mjs --expect 200

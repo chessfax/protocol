@@ -30,6 +30,8 @@ jobs:
           node-version: "22"
       - run: pip install chess==1.11.2
       - name: Random Games, seed ${{ github.run_id }}-${{ github.run_attempt }}
-        run: |
-          python scripts/random-games.py --seed "${{ github.run_id }}-${{ github.run_attempt }}" \
-            --games "${{ inputs.games || '20000' }}" | node rules/check-games.mjs
+        shell: bash
+        env:
+          SEED: ${{ github.run_id }}-${{ github.run_attempt }}
+          GAMES: ${{ inputs.games || '20000' }}
+        run: python scripts/random-games.py --seed "$SEED" --games "$GAMES" | node rules/check-games.mjs --expect "$GAMES"

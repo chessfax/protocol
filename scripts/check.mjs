@@ -1,7 +1,7 @@
 // Checks what every client relies on: each JSON file parses; the rules files match
 // vectors/manifest.json; the word list is the EFF short word list 1, byte for byte; and
 // vectors/requests-v3.json keeps every id out of request paths, query strings and the page's own URLs, agrees with the tables and the page rules of protocol.md, states each
-// Game's pin where an answer hands one over, and holds valid examples. It then breaks the vectors
+// Game's pin where an answer hands one over, holds valid examples, and expects each rate-limit refusal within protocol.md's margin. It then breaks the vectors
 // and the prose on purpose and checks that each break is caught.
 // Run: node scripts/check.mjs
 import { readFileSync, readdirSync } from "node:fs";
@@ -85,6 +85,9 @@ const PINS = ["1.0", "2.0", "3.0"];
 const GAMEV = ["2.0", "3.0"];
 const defaultPin = (majors) => (majors.includes(2) ? "2.0" : "3.0");
 // The requests whose answer hands a client a Game, and so must say its pin in v.
+// The rate limits protocol.md states per v3 path (v2's create, redeem, match and contact limits,
+// and the Public Log's), in requests per 60 seconds per client address.
+const RATE_LIMITS = { "/v3/games": 10, "/v3/invites/redeem": 10, "/v3/match": 10, "/v3/contact-invites/open": 10, "/v3/find": 30, "/v3/log/entry": 30 };
 const HANDS_A_GAME = ["games_create", "invite_redeem", "game_join", "contact_invite_open", "contact_invite_redeem", "match_read", "match_cancel", "match_switch"];
 const isSecret = (s) => /^[A-Za-z0-9_-]{43}$/.test(s) && Buffer.from(s, "base64url").length === 32 && Buffer.from(s, "base64url").toString("base64url") === s;
 
@@ -198,6 +201,8 @@ export function problems(v3, md, codes) {
   }
 
   const table = errorTable(md);
+  const margin = Number(/RATE_LIMIT_MARGIN = (\d+)\./.exec(md)?.[1]);
+  if (!Number.isInteger(margin) || margin < 1) out.push(`protocol.md "Rate limits are approximate" no longer states RATE_LIMIT_MARGIN`);
   const pathIsV3 = (p) => p.startsWith("/v3/");
   for (const c of v3.cases) {
     const where = `cases ${c.name}`;
@@ -215,6 +220,18 @@ export function problems(v3, md, codes) {
       if (c.request.query !== null && !(c.status === 400 && c.code === "bad_request")) out.push(`${where}: a v3 request with a query string must get 400 bad_request`);
       if (holdsLogCode(p)) out.push(`${where}: path ${p} could hold a Log code`);
     } else if (!p.startsWith("/v2/") && !p.startsWith("/v1/")) out.push(`${where}: path ${p} is no v1, v2 or v3 path`);
+    if ("repeat" in c) out.push(`${where}: an exact repeat count; a rate limit is approximate, so a case states rateLimit and the request by which the refusal arrives`);
+    const rl = c.rateLimit;
+    if (c.code === "rate_limited") {
+      const limit = RATE_LIMITS[p];
+      if (!rl) out.push(`${where}: a rate_limited case states no rateLimit`);
+      else {
+        if (rl.limit !== limit) out.push(`${where}: rateLimit.limit ${rl.limit}, protocol.md states ${limit} for ${p}`);
+        if (rl.windowSeconds !== 60) out.push(`${where}: rateLimit.windowSeconds ${rl.windowSeconds}, not 60`);
+        if (rl.by !== rl.limit + margin) out.push(`${where}: the refusal must arrive by request limit + RATE_LIMIT_MARGIN (${rl.limit + margin}), not ${rl.by}`);
+        if (rl.retryAfter !== 60) out.push(`${where}: a rate_limited refusal sends Retry-After: 60, not ${rl.retryAfter}`);
+      }
+    } else if (rl) out.push(`${where}: states rateLimit but expects no rate_limited refusal`);
     for (const b of c.before ?? []) if (!/^\/v[123]\//.test(b.path)) out.push(`${where}: an earlier request ${b.path} is no v1, v2 or v3 path`);
     const body = c.request.body;
     const ok = c.status < 300;
@@ -251,7 +268,7 @@ export function problems(v3, md, codes) {
       }
     }
   }
-  for (const want of ["malformed_game_id", "unsealed_day", "append_v3_on_v2_game", "v3_append_on_v1_game", "v3_append_on_v2_game", "v2_after_retirement", "query_string", "empty_query_string", "missing_body", "rematch_offer", "v3_create_gamev_1", "v3_rematch_of_v2_game_after_flip", "cross_major_pairing", "switch_pairing_default_pin", "switch_no_ticket_waiting", "switch_missing_bearer", "switch_bad_time_control", "switch_ticket_matched", "switch_ticket_not_found", "waiting_time_controls_v3", "not_found", "method_not_allowed", "rate_limited_find", "v2_log_index_after_retirement", "v2_log_day_after_retirement", "seat_hash_header_ignored_v2"]) {
+  for (const want of ["malformed_game_id", "unsealed_day", "append_v3_on_v2_game", "v3_append_on_v1_game", "v3_append_on_v2_game", "v2_after_retirement", "query_string", "empty_query_string", "missing_body", "rematch_offer", "v3_create_gamev_1", "v3_rematch_of_v2_game_after_flip", "cross_major_pairing", "switch_pairing_default_pin", "switch_no_ticket_waiting", "switch_missing_bearer", "switch_bad_time_control", "switch_ticket_matched", "switch_ticket_not_found", "waiting_time_controls_v3", "not_found", "method_not_allowed", "rate_limited_find", "rate_limited_create", "v2_log_index_after_retirement", "v2_log_day_after_retirement", "seat_hash_header_ignored_v2"]) {
     if (!v3.cases.some((c) => c.name === want)) out.push(`cases: no ${want} case`);
   }
   if (!v3.sync.response.body.results.some((r) => r.ok === false) || v3.sync.response.status !== 200) out.push(`sync: no per-Game error inside a 200`);
@@ -481,6 +498,13 @@ const breaks = [
   ["an unknown v3 path answered 405", (v) => Object.assign(v.cases.find((c) => c.name === "not_found"), { status: 405, code: "method_not_allowed" })],
   ["a wrong method answered 404", (v) => Object.assign(v.cases.find((c) => c.name === "method_not_allowed"), { status: 404, code: "not_found" })],
   ["a rate limit with the wrong status", (v) => (v.cases.find((c) => c.name === "rate_limited_find").status = 400)],
+  ["a rate-limit case back on an exact repeat count", (v) => { const c = v.cases.find((c) => c.name === "rate_limited_create"); delete c.rateLimit; c.repeat = 11; }],
+  ["a rate-limit case expecting the refusal on request limit + 1", (v) => (v.cases.find((c) => c.name === "rate_limited_find").rateLimit.by = 31)],
+  ["a rate-limit case allowing more than the margin", (v) => (v.cases.find((c) => c.name === "rate_limited_create").rateLimit.by = 20)],
+  ["a rate-limit case with another limit than protocol.md's", (v) => Object.assign(v.cases.find((c) => c.name === "rate_limited_find").rateLimit, { limit: 10, by: 13 })],
+  ["a rate-limit case with no Retry-After", (v) => delete v.cases.find((c) => c.name === "rate_limited_find").rateLimit.retryAfter],
+  ["a rateLimit on a case that is not rate_limited", (v) => (v.cases.find((c) => c.name === "not_found").rateLimit = { limit: 10, windowSeconds: 60, by: 13, retryAfter: 60 })],
+  ["the rate_limited_create case removed", (v) => (v.cases = v.cases.filter((c) => c.name !== "rate_limited_create"))],
   ["a bare ? not refused", (v) => (v.cases.find((c) => c.name === "empty_query_string").status = 200)],
   ["a live ticket whose last character is not canonical", (v) => v.live.valid.push({ header: v.live.invalid.find((c) => c.why.includes("canonical")).header, ticket: "x" })],
   ["the cross-major pairing case removed", (v) => (v.cases = v.cases.filter((c) => c.name !== "cross_major_pairing"))],
@@ -508,6 +532,8 @@ const proseBreaks = [
   ["a page path added to the prose only", (m) => m.replace("- The page's paths are `/` and `/play/`.", "- The page's paths are `/`, `/log/` and `/play/`.")],
   ["a query word added to the prose only", (m) => m.replace("`check` with `1`.", "`check` with `1`; `game` with `1`.")],
   ["the prose's times bound raised", (m) => m.replace("whole number from 1 to 40", "whole number from 1 to 400")],
+  ["another rate-limit margin in the prose", (m) => m.replace("RATE_LIMIT_MARGIN = 3.", "RATE_LIMIT_MARGIN = 5.")],
+  ["the rate-limit margin gone from the prose", (m) => m.replace("RATE_LIMIT_MARGIN = 3.", "")],
 ];
 for (const [what, change] of proseBreaks) {
   const changed = change(md);

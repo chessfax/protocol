@@ -45,8 +45,10 @@ class Relay {
     this.uses = new Map();
     this.results = new Map();
     this.tickets = new Map();
+    this.opened = new Set();
     this.full = false;
     this.draws = 0;
+    this.writes = 0;
   }
 
   async issue(fields, day) {
@@ -54,89 +56,131 @@ class Relay {
     return sign({ ...fields, kid: this.signing.kid, day, id }, this.signing.privateKey);
   }
 
-  /** Steps 1 to 3 of the v3.4 order: the key and signature, a stored use, the expiry. */
+  /** A use or hold, unless it is past the used note's day + 181 and so deleted. */
+  use(key, day) {
+    const u = this.uses.get(key);
+    return u && dayNumber(day) <= u.until ? u : undefined;
+  }
+
+  /** Steps 1 to 3 of the v3.4 order: the key and signature, a stored use or hold, the expiry. */
   async read(text, request, day) {
     const d = decode(text);
     if (d.error) return { refused: fail("bad_request") };
     const key = this.keys.find((k) => k.kid === d.note.kid);
     if (!key || !(await verify(d, key.raw))) return { refused: fail("bad_note") };
-    const use = this.uses.get(hex(d.note.id));
-    if (use) return use.request === request ? { stored: use.answer } : { refused: fail("note_spent") };
-    if (dayNumber(day) > dayNumber(d.note.day) + EXPIRY_DAYS) return { refused: fail("note_expired") };
-    return { note: d.note };
+    const u = this.use(hex(d.note.id), day);
+    if (u && u.request !== request) return { refused: fail("note_spent") };
+    if (u?.answer) return { stored: u.answer };
+    if (!u && dayNumber(day) > dayNumber(d.note.day) + EXPIRY_DAYS) return { refused: fail("note_expired") };
+    return { note: d.note, held: u };
   }
 
-  overdue(note, day, except) {
+  overdue(note, day) {
     return note.open.some((t) => {
       const r = this.results.get(hex(t));
-      return r && hex(t) !== except && dayNumber(day) > dayNumber(r.day) + OVERDUE_DAYS;
+      return r && dayNumber(day) > dayNumber(r.day) + OVERDUE_DAYS;
     });
   }
 
-  record(note, request, answer) {
-    this.uses.set(hex(note.id), { request, answer });
-    return answer;
+  /** The Matchmaker's step: open the Ticket with token [t] unless it already did, or another request did. */
+  matchmaker(seat, t) {
+    if (this.opened.has(hex(t))) return "opened";
+    if (this.tickets.has(seat)) return "other";
+    if (this.full) return "full";
+    this.tickets.set(seat, t);
+    this.opened.add(hex(t));
+    return "opened";
   }
 
-  async match(text, seat, at, day) {
-    const request = `match ${hex(seatHash(seat))}`;
+  /** POST /v3/match. [hangUp] stops after the Matchmaker's step, as a client that hangs up. */
+  async match(text, seat, at, day, hangUp) {
+    const sh = hex(seatHash(seat));
+    const request = `match ${sh}`;
     let note;
+    let key;
+    let held;
     if (text === "new") {
+      key = `new ${sh}`;
+      held = this.use(key, day);
+      if (held?.answer) return held.answer;
       note = { ...START, games: 0, conduct: 0, open: [] };
     } else {
       const r = await this.read(text, request, day);
       if (r.refused || r.stored) return r.refused ?? r.stored;
-      note = r.note;
-      if (note.open.length >= 5) return fail("note_full");
-      if (this.overdue(note, day)) return fail("note_overdue");
+      ({ note, held } = r);
+      key = hex(note.id);
+      if (!held) {
+        if (note.open.length >= 5) return fail("note_full");
+        if (this.overdue(note, day)) return fail("note_overdue");
+      }
     }
-    if (this.tickets.has(seat)) return { status: "waiting" };
-    if (this.full) return { status: 429, code: "matchmaker_full" };
-    const t = await token(TOKEN_KEY, seatHash(seat), at);
-    this.tickets.set(seat, t);
-    const answer = { status: "waiting", note: await this.issue({ ...note, open: [...note.open, t] }, day), token: b64u(t) };
-    return text === "new" ? answer : this.record(note, request, answer);
+    const until = (text === "new" ? dayNumber(day) : dayNumber(note.day)) + EXPIRY_DAYS + 1;
+    if (!held) {
+      held = { request, token: await token(TOKEN_KEY, seatHash(seat), at), until };
+      this.uses.set(key, held);
+    }
+    const step = this.matchmaker(seat, held.token);
+    if (step === "full" || step === "other") {
+      this.uses.delete(key);
+      return step === "full" ? { status: 429, code: "matchmaker_full" } : { status: "waiting" };
+    }
+    if (hangUp) return { hungUp: true };
+    held.answer = { status: "waiting", note: await this.issue({ ...note, open: [...note.open, held.token] }, day), token: b64u(held.token) };
+    return held.answer;
   }
 
-  async settle(text, tokenText, day) {
-    const request = `settle ${tokenText}`;
-    const r = await this.read(text, request, day);
+  async settle(text, day) {
+    const r = await this.read(text, "settle", day);
     if (r.refused || r.stored) return r.refused ?? r.stored;
     const { note } = r;
-    if (!note.open.some((t) => b64u(t) === tokenText)) return fail("note_not_open");
-    const t = hex(Buffer.from(tokenText, "base64url"));
-    const result = this.results.get(t);
-    if (!result) return fail("game_not_over");
-    if (this.overdue(note, day, t)) return fail("note_overdue");
-    let fields = { ...note, open: note.open.filter((o) => hex(o) !== t) };
-    const answer = { outcome: result.outcome };
-    if (result.outcome === "rated") {
-      const games = Math.min(4294967295, note.games + 1);
-      const conduct = Math.min(65535, note.conduct + result.conduct);
-      fields = { ...fields, ...update(note, result.opponent, result.score), games, conduct };
-      Object.assign(answer, { score: result.score, conduct: result.conduct });
+    const written = note.open
+      .map((t) => ({ t, r: this.results.get(hex(t)) }))
+      .filter((x) => x.r)
+      .sort((x, y) => x.r.at - y.r.at || Buffer.compare(Buffer.from(x.t), Buffer.from(y.t)));
+    if (!written.length) return fail("game_not_over");
+    let fields = { ...note, open: note.open.filter((t) => !written.some((x) => x.t === t)) };
+    const settled = [];
+    for (const { t, r: result } of written) {
+      if (result.outcome === "rated") {
+        fields = { ...fields, ...update(fields, result.opponent, result.score), games: Math.min(4294967295, fields.games + 1), conduct: Math.min(65535, fields.conduct + result.conduct) };
+        settled.push({ token: b64u(t), outcome: "rated", score: result.score, conduct: result.conduct });
+      } else {
+        settled.push({ token: b64u(t), outcome: "unrated" });
+      }
+      this.results.delete(hex(t));
     }
-    this.results.delete(t);
-    return this.record(note, request, { note: await this.issue(fields, day), ...answer });
+    const answer = { note: await this.issue(fields, day), settled };
+    this.uses.set(hex(note.id), { request: "settle", answer, until: dayNumber(note.day) + EXPIRY_DAYS + 1 });
+    return answer;
   }
 
   async renew(text, day) {
     const r = await this.read(text, "renew", day);
     if (r.refused || r.stored) return r.refused ?? r.stored;
     if (this.overdue(r.note, day)) return fail("note_overdue");
-    return this.record(r.note, "renew", { note: await this.issue(r.note, day) });
+    const answer = { note: await this.issue(r.note, day) };
+    this.uses.set(hex(r.note.id), { request: "renew", answer, until: dayNumber(r.note.day) + EXPIRY_DAYS + 1 });
+    return answer;
   }
 
-  /** A Game closes, or a Ticket is cancelled or expires: the Relay writes the token's result. */
+  /** A Game closes, or a Ticket ends unpaired: the Relay writes the token's result, never twice. */
   end(seat, result, day) {
-    this.results.set(hex(this.tickets.get(seat)), { ...result, day });
+    const t = hex(this.tickets.get(seat));
+    if (!this.results.has(t)) this.results.set(t, { ...result, day, at: ++this.writes });
+  }
+
+  /** The Matchmaker forgets a matched Ticket (7 days after pairing); the token stays opened. */
+  forget(seat) {
+    this.tickets.delete(seat);
   }
 }
 
 /**
  * Runs [steps] on a fresh Relay. A step is a request, `{ end }` (the Relay writes a result),
- * `{ rotate }`, `{ keys }` (the accepted kids) or `{ full }` (the Matchmaker is full). A `note` of
- * `"@<label>"` names the note an earlier step's answer carried; `want` is the outcome the spec gives.
+ * `{ forget }` (the Matchmaker forgets a matched Ticket), `{ rotate }`, `{ keys }` (the accepted
+ * kids) or `{ full }` (the Matchmaker is full). A `note` of `"@<label>"` names the note an earlier
+ * step's answer carried; `want` is the outcome the spec gives; `hangUp` makes the client hang up
+ * after the Matchmaker's step.
  */
 async function scenario(name, keys, steps) {
   const relay = new Relay(keys);
@@ -153,23 +197,24 @@ async function scenario(name, keys, steps) {
     } else if (s.full !== undefined) {
       relay.full = s.full;
       out.push({ matchmakerFull: s.full });
+    } else if (s.forget) {
+      relay.forget(s.forget);
+      out.push({ forget: s.forget });
     } else if (s.end) {
       relay.end(s.end, s.result, s.day);
       out.push({ end: s.end, day: s.day, result: s.result });
     } else {
       const note = ref(s.note);
-      const tok = s.token ? notes[`token ${s.token}`] : undefined;
       let answer;
-      if (s.request === "match") answer = await relay.match(note, s.seat, Date.parse(`${s.day}T12:00:00Z`), s.day);
-      else if (s.request === "settle") answer = await relay.settle(note, tok, s.day);
+      if (s.request === "match") answer = await relay.match(note, s.seat, Date.parse(`${s.day}T12:00:00Z`) + out.length, s.day, s.hangUp);
+      else if (s.request === "settle") answer = await relay.settle(note, s.day);
       else answer = await relay.renew(note, s.day);
       if (answer.note && s.label) notes[s.label] = answer.note;
-      if (answer.token) notes[`token ${s.seat}`] = answer.token;
-      const got = answer.code ?? "ok";
+      const got = answer.code ?? (answer.hungUp ? "hung up" : "ok");
       if (s.want && got !== s.want) throw new Error(`scenario "${name}", ${s.request} on ${s.day}: the model gives ${got}, the spec says ${s.want}`);
-      const body = { note, ...(s.seat ? { seat: s.seat, seatHash: hex(seatHash(s.seat)) } : {}), ...(tok ? { token: tok } : {}) };
-      const expect = answer.code ? answer : { ...answer, ...(answer.note ? { fields: shown(decode(answer.note).note) } : {}) };
-      out.push({ request: s.request, day: s.day, ...(s.label ? { label: s.label } : {}), body, expect });
+      const body = { note, ...(s.seat ? { seat: s.seat, seatHash: hex(seatHash(s.seat)) } : {}) };
+      const expect = answer.code || answer.hungUp ? answer : { ...answer, ...(answer.note ? { fields: shown(decode(answer.note).note) } : {}) };
+      out.push({ request: s.request, day: s.day, ...(s.label ? { label: s.label } : {}), ...(s.hangUp ? { hangUp: true } : {}), body, expect });
     }
   }
   return { name, steps: out };
@@ -178,64 +223,64 @@ async function scenario(name, keys, steps) {
 async function scenarios(k1, k2, k9) {
   const both = [k1, k2];
   const opp = (rating, deviation) => ({ rating, deviation });
+  const won = { outcome: "rated", score: 2, conduct: 0, opponent: opp(150000, 35000) };
   return [
     await scenario("one note across three overlapping Games, a cancelled Ticket and a renewal under a new key", both, [
       { request: "match", note: "new", seat: "A", day: "2026-12-14", label: "n1", want: "ok" },
       { request: "match", note: "@n1", seat: "B", day: "2026-12-14", label: "n2", want: "ok" },
       { request: "match", note: "@n2", seat: "C", day: "2026-12-15", label: "n3", want: "ok" },
-      { end: "B", day: "2026-12-18", result: { outcome: "rated", score: 2, conduct: 0, opponent: opp(150000, 35000) } },
-      { request: "settle", note: "@n3", token: "B", day: "2026-12-18", label: "n4", want: "ok" },
+      { end: "B", day: "2026-12-18", result: won },
+      { request: "settle", note: "@n3", day: "2026-12-18", label: "n4", want: "ok" },
       { end: "C", day: "2026-12-20", result: { outcome: "rated", score: 0, conduct: 1, opponent: opp(141000, 12000) } },
-      { request: "settle", note: "@n4", token: "C", day: "2026-12-20", label: "n5", want: "ok" },
+      { request: "settle", note: "@n4", day: "2026-12-20", label: "n5", want: "ok" },
       { end: "A", day: "2026-12-29", result: { outcome: "rated", score: 1, conduct: 0, opponent: opp(162000, 8000) } },
-      { request: "settle", note: "@n5", token: "A", day: "2026-12-29", label: "n6", want: "ok" },
+      { request: "settle", note: "@n5", day: "2026-12-29", label: "n6", want: "ok" },
       { request: "match", note: "@n6", seat: "D", day: "2027-01-02", label: "n7", want: "ok" },
       { end: "D", day: "2027-01-02", result: { outcome: "unrated" } },
-      { request: "settle", note: "@n7", token: "D", day: "2027-01-02", label: "n8", want: "ok" },
+      { request: "settle", note: "@n7", day: "2027-01-02", label: "n8", want: "ok" },
       { rotate: 2 },
       { request: "renew", note: "@n8", day: "2027-03-20", label: "n9", want: "ok" },
     ]),
-    await scenario("a retry gets the stored answer, after a rotation and after the note's expiry", both, [
+    await scenario("a retry gets the stored answer after a rotation, through the used note's day + 181", both, [
       { request: "match", note: "new", seat: "A", day: "2026-12-14", label: "n1", want: "ok" },
-      { end: "A", day: "2026-12-20", result: { outcome: "rated", score: 2, conduct: 0, opponent: opp(150000, 35000) } },
-      { request: "settle", note: "@n1", token: "A", day: "2026-12-20", label: "lost", want: "ok" },
+      { request: "match", note: "new", seat: "A", day: "2026-12-15", want: "ok" },
+      { end: "A", day: "2026-12-20", result: won },
+      { request: "settle", note: "@n1", day: "2026-12-20", label: "lost", want: "ok" },
       { rotate: 2 },
-      { request: "settle", note: "@n1", token: "A", day: "2027-07-01", want: "ok" },
-      { request: "renew", note: "@n1", day: "2027-07-01", want: "note_spent" },
+      { request: "settle", note: "@n1", day: "2027-06-13", want: "ok" },
+      { request: "renew", note: "@n1", day: "2027-06-13", want: "note_spent" },
+      { request: "settle", note: "@n1", day: "2027-06-14", want: "note_expired" },
       { request: "renew", note: "@lost", day: "2026-12-21", want: "ok" },
     ]),
     await scenario("an older note is spent; a note expires at day + 180", both, [
       { request: "match", note: "new", seat: "A", day: "2026-12-14", label: "n1", want: "ok" },
       { end: "A", day: "2026-12-14", result: { outcome: "unrated" } },
-      { request: "settle", note: "@n1", token: "A", day: "2026-12-14", label: "n2", want: "ok" },
+      { request: "settle", note: "@n1", day: "2026-12-14", label: "n2", want: "ok" },
       { request: "renew", note: "@n1", day: "2026-12-15", want: "note_spent" },
       { request: "renew", note: "@n2", day: "2027-06-12", label: "n3", want: "ok" },
       { request: "renew", note: "@n3", day: "2027-12-10", want: "note_expired" },
       { request: "renew", note: "@n3", day: "2027-12-09", want: "ok" },
     ]),
-    await scenario("five open Games, then note_full; the settle refusals", both, [
+    await scenario("five open Games, then note_full; nothing to settle", both, [
       { request: "match", note: "new", seat: "A", day: "2026-12-14", label: "n1", want: "ok" },
       { request: "match", note: "@n1", seat: "B", day: "2026-12-14", label: "n2", want: "ok" },
       { request: "match", note: "@n2", seat: "C", day: "2026-12-14", label: "n3", want: "ok" },
       { request: "match", note: "@n3", seat: "D", day: "2026-12-14", label: "n4", want: "ok" },
       { request: "match", note: "@n4", seat: "E", day: "2026-12-14", label: "n5", want: "ok" },
       { request: "match", note: "@n5", seat: "F", day: "2026-12-14", want: "note_full" },
-      { request: "settle", note: "@n5", token: "A", day: "2026-12-14", want: "game_not_over" },
-      { request: "settle", note: "@n1", token: "B", day: "2026-12-14", want: "note_spent" },
-      { request: "match", note: "new", seat: "G", day: "2026-12-14", label: "other", want: "ok" },
-      { request: "settle", note: "@other", token: "A", day: "2026-12-14", want: "note_not_open" },
+      { request: "settle", note: "@n5", day: "2026-12-14", want: "game_not_over" },
+      { request: "settle", note: "@n1", day: "2026-12-14", want: "note_spent" },
     ]),
-    await scenario("a result left unsettled more than 30 days makes the note overdue", both, [
+    await scenario("away 40 days with two finished Games: overdue for a Ticket, one settle takes both in the order written", both, [
       { request: "match", note: "new", seat: "A", day: "2026-12-14", label: "n1", want: "ok" },
       { request: "match", note: "@n1", seat: "B", day: "2026-12-14", label: "n2", want: "ok" },
-      { end: "A", day: "2026-12-20", result: { outcome: "rated", score: 0, conduct: 0, opponent: opp(120000, 9000) } },
-      { end: "B", day: "2027-01-25", result: { outcome: "rated", score: 2, conduct: 0, opponent: opp(150000, 35000) } },
+      { end: "B", day: "2026-12-20", result: { outcome: "rated", score: 0, conduct: 1, opponent: opp(120000, 9000) } },
+      { end: "A", day: "2026-12-22", result: won },
       { request: "renew", note: "@n2", day: "2027-01-19", label: "n3", want: "ok" },
       { request: "renew", note: "@n3", day: "2027-01-20", want: "note_overdue" },
-      { request: "match", note: "@n3", seat: "C", day: "2027-01-25", want: "note_overdue" },
-      { request: "settle", note: "@n3", token: "B", day: "2027-01-25", want: "note_overdue" },
-      { request: "settle", note: "@n3", token: "A", day: "2027-01-25", label: "n4", want: "ok" },
-      { request: "settle", note: "@n4", token: "B", day: "2027-01-25", want: "ok" },
+      { request: "match", note: "@n3", seat: "C", day: "2027-01-31", want: "note_overdue" },
+      { request: "settle", note: "@n3", day: "2027-01-31", label: "n4", want: "ok" },
+      { request: "match", note: "@n4", seat: "C", day: "2027-01-31", want: "ok" },
     ]),
     await scenario("a refused or ignored Ticket does not use the note", both, [
       { request: "match", note: "new", seat: "A", day: "2026-12-14", label: "n1", want: "ok" },
@@ -244,6 +289,15 @@ async function scenarios(k1, k2, k9) {
       { full: false },
       { request: "match", note: "@n1", seat: "A", day: "2026-12-14", want: "ok" },
       { request: "match", note: "@n1", seat: "B", day: "2026-12-14", want: "ok" },
+    ]),
+    await scenario("a client that hangs up after the Matchmaker's step gets its Game's token on a retry, however late", both, [
+      { request: "match", note: "new", seat: "A", day: "2026-12-14", label: "n1", want: "ok" },
+      { request: "match", note: "@n1", seat: "B", day: "2026-12-14", hangUp: true, want: "hung up" },
+      { request: "renew", note: "@n1", day: "2026-12-15", want: "note_spent" },
+      { end: "B", day: "2026-12-20", result: { outcome: "rated", score: 0, conduct: 0, opponent: opp(150000, 35000) } },
+      { forget: "B" },
+      { request: "match", note: "@n1", seat: "B", day: "2027-01-05", label: "n2", want: "ok" },
+      { request: "settle", note: "@n2", day: "2027-01-05", want: "ok" },
     ]),
     await scenario("a key taken out at once: its notes get bad_note", [k1, k2, k9], [
       { request: "match", note: "new", seat: "A", day: "2026-12-14", label: "n1", want: "ok" },
@@ -352,7 +406,7 @@ async function build() {
 
   return {
     about:
-      "Protocol v3.4's rating note. Every value comes from rating/note.js and rating/glicko2.js through scripts/rating-vectors.mjs; protocol.md \"v3.4\" is the rule. Units: rating and deviation in hundredths of a point, volatility in millionths. A seat label X stands for a seat secret whose SHA-256 is seatHash = SHA-256(SHA-256('seat X')). In scenarios a Ticket is opened at noon UTC of its day, the model draws ids from a counter where a Relay draws them at random, so a replay compares every field of an answer's note but id and checks its signature under the scenario's keys, and a retry's answer is the earlier answer byte for byte.",
+      "Protocol v3.4's rating note. Every value comes from rating/note.js and rating/glicko2.js through scripts/rating-vectors.mjs; protocol.md \"v3.4\" is the rule. Units: rating and deviation in hundredths of a point, volatility in millionths. A seat label X stands for a seat secret whose SHA-256 is seatHash = SHA-256(SHA-256('seat X')). In scenarios a request that opens a Ticket is taken at noon UTC of its day plus its step's index in milliseconds, the model draws ids from a counter where a Relay draws them at random, so a replay compares every field of an answer's note but id and checks its signature under the scenario's keys, and a retry's answer is the earlier answer byte for byte.",
     domain: "chessfax-note-3.4",
     keys: [k1, k2].map(({ kid, seed, publicKey }) => ({ kid, seed, publicKey })),
     unpublishedKey: { kid: k9.kid, seed: k9.seed, publicKey: k9.publicKey },

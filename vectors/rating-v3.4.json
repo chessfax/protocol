@@ -1,5 +1,5 @@
 {
- "about": "Protocol v3.4's rating note. Every value comes from rating/note.js and rating/glicko2.js through scripts/rating-vectors.mjs; protocol.md \"v3.4\" is the rule. Units: rating and deviation in hundredths of a point, volatility in millionths. A seat label X stands for a seat secret whose SHA-256 is seatHash = SHA-256(SHA-256('seat X')). In scenarios a Ticket is opened at noon UTC of its day, the model draws ids from a counter where a Relay draws them at random, so a replay compares every field of an answer's note but id and checks its signature under the scenario's keys, and a retry's answer is the earlier answer byte for byte.",
+ "about": "Protocol v3.4's rating note. Every value comes from rating/note.js and rating/glicko2.js through scripts/rating-vectors.mjs; protocol.md \"v3.4\" is the rule. Units: rating and deviation in hundredths of a point, volatility in millionths. A seat label X stands for a seat secret whose SHA-256 is seatHash = SHA-256(SHA-256('seat X')). In scenarios a request that opens a Ticket is taken at noon UTC of its day plus its step's index in milliseconds, the model draws ids from a counter where a Relay draws them at random, so a replay compares every field of an answer's note but id and checks its signature under the scenario's keys, and a retry's answer is the earlier answer byte for byte.",
  "domain": "chessfax-note-3.4",
  "keys": [
   {
@@ -1361,8 +1361,8 @@
      },
      "expect": {
       "status": "waiting",
-      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQZju0EFEPrguZQ9_5MK_KQICTUwJ6aEkrGvsfBydSrhlHFxy2uBYWgJxhn-fAURMYqeezUNsUmYdMEzIQ3kvnBJdu4tmCcDbIaMtKhRobzOWoXiWGzI2g8Y9fuOZ8dzLEaPcikW3EZhM3m2nbJXJRv8J",
-      "token": "XHLa4FhaAnGGf58BRExipw",
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQZju0EFEPrguZQ9_5MK_KQICFi22iXJ60ut9-dXAKGBszU1MCemhJKxr7HwcnUq4ZRxAdiaTlsVvfYZr19HQSigjlytF7I8Gy-wj93SgZcWFLhfprR80Ikkytfs3_S9wOgmDIfwNTCL46tz8RI3aa5MO",
+      "token": "Fi22iXJ60ut9-dXAKGBszQ",
       "fields": {
        "kid": 1,
        "rating": 150000,
@@ -1373,8 +1373,8 @@
        "day": "2026-12-14",
        "id": "98eed041443eb82e650f7fe4c2bf2902",
        "open": [
-        "4d4c09e9a124ac6bec7c1c9d4ab8651c",
-        "5c72dae0585a0271867f9f01444c62a7"
+        "162db689727ad2eb7df9d5c028606ccd",
+        "4d4c09e9a124ac6bec7c1c9d4ab8651c"
        ]
       }
      }
@@ -1384,14 +1384,14 @@
      "day": "2026-12-15",
      "label": "n3",
      "body": {
-      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQZju0EFEPrguZQ9_5MK_KQICTUwJ6aEkrGvsfBydSrhlHFxy2uBYWgJxhn-fAURMYqeezUNsUmYdMEzIQ3kvnBJdu4tmCcDbIaMtKhRobzOWoXiWGzI2g8Y9fuOZ8dzLEaPcikW3EZhM3m2nbJXJRv8J",
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQZju0EFEPrguZQ9_5MK_KQICFi22iXJ60ut9-dXAKGBszU1MCemhJKxr7HwcnUq4ZRxAdiaTlsVvfYZr19HQSigjlytF7I8Gy-wj93SgZcWFLhfprR80Ikkytfs3_S9wOgmDIfwNTCL46tz8RI3aa5MO",
       "seat": "C",
       "seatHash": "865e60ad87661b2c2b9e7e26d18a3f354f74d1e7911f5e52bb6f0e4cac3925b1"
      },
      "expect": {
       "status": "waiting",
-      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQtdpTiMX4nd0dF9fOHJx-wsDTUwJ6aEkrGvsfBydSrhlHFxy2uBYWgJxhn-fAURMYqeFdR5LrMOjnI2TeeAd4NjdEDYjdfM3hGhzrGl1UA-eq75fZ6DdOPCwNv2sXjU0qYnQ6tSz8RKOxk801obW_SNsFynLN6ErjQm0XzfhKvs1Aw",
-      "token": "hXUeS6zDo5yNk3ngHeDY3Q",
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQtdpTiMX4nd0dF9fOHJx-wsDFi22iXJ60ut9-dXAKGBszU1MCemhJKxr7HwcnUq4ZRypPIZv7oSp5yhaDJ5pCQJ5NP_XwQshQk5KFtLMZXMX9EwG_uFd18TrQRXs4gnH1nhqcO-XkXhdLXMoQ8VJWRXoL0Hws7P5KbX6t7ZE6nXkAw",
+      "token": "qTyGb-6EqecoWgyeaQkCeQ",
       "fields": {
        "kid": 1,
        "rating": 150000,
@@ -1402,9 +1402,9 @@
        "day": "2026-12-15",
        "id": "d7694e2317e27774745f5f387271fb0b",
        "open": [
+        "162db689727ad2eb7df9d5c028606ccd",
         "4d4c09e9a124ac6bec7c1c9d4ab8651c",
-        "5c72dae0585a0271867f9f01444c62a7",
-        "85751e4bacc3a39c8d9379e01de0d8dd"
+        "a93c866fee84a9e7285a0c9e69090279"
        ]
       }
      }
@@ -1427,14 +1427,18 @@
      "day": "2026-12-18",
      "label": "n4",
      "body": {
-      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQtdpTiMX4nd0dF9fOHJx-wsDTUwJ6aEkrGvsfBydSrhlHFxy2uBYWgJxhn-fAURMYqeFdR5LrMOjnI2TeeAd4NjdEDYjdfM3hGhzrGl1UA-eq75fZ6DdOPCwNv2sXjU0qYnQ6tSz8RKOxk801obW_SNsFynLN6ErjQm0XzfhKvs1Aw",
-      "token": "XHLa4FhaAnGGf58BRExipw"
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQtdpTiMX4nd0dF9fOHJx-wsDFi22iXJ60ut9-dXAKGBszU1MCemhJKxr7HwcnUq4ZRypPIZv7oSp5yhaDJ5pCQJ5NP_XwQshQk5KFtLMZXMX9EwG_uFd18TrQRXs4gnH1nhqcO-XkXhdLXMoQ8VJWRXoL0Hws7P5KbX6t7ZE6nXkAw"
      },
      "expect": {
-      "note": "AQEAAolXAABxaAAA6mAAAAABAABRRXeQ5yc-6r2BFaAqcTVfXloCTUwJ6aEkrGvsfBydSrhlHIV1Hkusw6OcjZN54B3g2N0vhY655USbR7NjktZwdHTcluuf1luLm1e5ApReO6SMNqsWPTxNdyuRPjdNso9QVnp96dAZ_CuMyx8-Z66qw14O",
-      "outcome": "rated",
-      "score": 2,
-      "conduct": 0,
+      "note": "AQEAAolXAABxaAAA6mAAAAABAABRRXeQ5yc-6r2BFaAqcTVfXloCTUwJ6aEkrGvsfBydSrhlHKk8hm_uhKnnKFoMnmkJAnkgR2DXwDGHrlISTN9GJHy3AFh7OnicwOUre8GFxt0wznVo90mXoMMagYf8MSf0X_7b5kqDSMIG_nhVTbMluYoF",
+      "settled": [
+       {
+        "token": "Fi22iXJ60ut9-dXAKGBszQ",
+        "outcome": "rated",
+        "score": 2,
+        "conduct": 0
+       }
+      ],
       "fields": {
        "kid": 1,
        "rating": 166231,
@@ -1446,7 +1450,7 @@
        "id": "7790e7273eeabd8115a02a71355f5e5a",
        "open": [
         "4d4c09e9a124ac6bec7c1c9d4ab8651c",
-        "85751e4bacc3a39c8d9379e01de0d8dd"
+        "a93c866fee84a9e7285a0c9e69090279"
        ]
       }
      }
@@ -1469,14 +1473,18 @@
      "day": "2026-12-20",
      "label": "n5",
      "body": {
-      "note": "AQEAAolXAABxaAAA6mAAAAABAABRRXeQ5yc-6r2BFaAqcTVfXloCTUwJ6aEkrGvsfBydSrhlHIV1Hkusw6OcjZN54B3g2N0vhY655USbR7NjktZwdHTcluuf1luLm1e5ApReO6SMNqsWPTxNdyuRPjdNso9QVnp96dAZ_CuMyx8-Z66qw14O",
-      "token": "hXUeS6zDo5yNk3ngHeDY3Q"
+      "note": "AQEAAolXAABxaAAA6mAAAAABAABRRXeQ5yc-6r2BFaAqcTVfXloCTUwJ6aEkrGvsfBydSrhlHKk8hm_uhKnnKFoMnmkJAnkgR2DXwDGHrlISTN9GJHy3AFh7OnicwOUre8GFxt0wznVo90mXoMMagYf8MSf0X_7b5kqDSMIG_nhVTbMluYoF"
      },
      "expect": {
       "note": "AQEAAiRrAABf_gAA6mIAAAACAAFRRwHEUsw38IAIV155icAVxJMBTUwJ6aEkrGvsfBydSrhlHJOUmaZeNTFh6MVtn7JSwj1AimqxWeDiXpsI4VqBxxK09DZynZfIVz7i1XzLqgLTcS_drVgnWpb_pbLhoAZ9Xgg",
-      "outcome": "rated",
-      "score": 0,
-      "conduct": 1,
+      "settled": [
+       {
+        "token": "qTyGb-6EqecoWgyeaQkCeQ",
+        "outcome": "rated",
+        "score": 0,
+        "conduct": 1
+       }
+      ],
       "fields": {
        "kid": 1,
        "rating": 140395,
@@ -1510,14 +1518,18 @@
      "day": "2026-12-29",
      "label": "n6",
      "body": {
-      "note": "AQEAAiRrAABf_gAA6mIAAAACAAFRRwHEUsw38IAIV155icAVxJMBTUwJ6aEkrGvsfBydSrhlHJOUmaZeNTFh6MVtn7JSwj1AimqxWeDiXpsI4VqBxxK09DZynZfIVz7i1XzLqgLTcS_drVgnWpb_pbLhoAZ9Xgg",
-      "token": "TUwJ6aEkrGvsfBydSrhlHA"
+      "note": "AQEAAiRrAABf_gAA6mIAAAACAAFRRwHEUsw38IAIV155icAVxJMBTUwJ6aEkrGvsfBydSrhlHJOUmaZeNTFh6MVtn7JSwj1AimqxWeDiXpsI4VqBxxK09DZynZfIVz7i1XzLqgLTcS_drVgnWpb_pbLhoAZ9Xgg"
      },
      "expect": {
       "note": "AQEAAj8OAABTLwAA6mEAAAADAAFRULbLAYqEEokeBGniGph7UEQAMYDSdygJK_NacEIMZQYCSvj-xZ7vaVfuf1OYy_e16FD4BTU3fLk8J7lgQWhEtBbOM5ja0XbcVT1CmfBN2PWOAw",
-      "outcome": "rated",
-      "score": 1,
-      "conduct": 0,
+      "settled": [
+       {
+        "token": "TUwJ6aEkrGvsfBydSrhlHA",
+        "outcome": "rated",
+        "score": 1,
+        "conduct": 0
+       }
+      ],
       "fields": {
        "kid": 1,
        "rating": 147214,
@@ -1542,8 +1554,8 @@
      },
      "expect": {
       "status": "waiting",
-      "note": "AQEAAj8OAABTLwAA6mEAAAADAAFRVDUOt42WbvqdEev4b3jYmUsBhL6H5Au-Zzx8_TzEPUH4VqSkgy382kLJIPfdDILZE7Os5xBMjczGZckUlgnIXm5ww-ixnVstNI18qWVIFXiT6kopR7-f2aBREvsqybGNhwA",
-      "token": "hL6H5Au-Zzx8_TzEPUH4Vg",
+      "note": "AQEAAj8OAABTLwAA6mEAAAADAAFRVDUOt42WbvqdEev4b3jYmUsBUKEnFSdSETlAlQLesoYkzNiQBGnmfvhUPaRyvvT94xdzt0g6cwKGUtBUpT92FxCf-vO5dQIG_-Qgb6EiIb6HvCs_1fou1l9iycZKppvQ9QY",
+      "token": "UKEnFSdSETlAlQLesoYkzA",
       "fields": {
        "kid": 1,
        "rating": 147214,
@@ -1554,7 +1566,7 @@
        "day": "2027-01-02",
        "id": "350eb78d966efa9d11ebf86f78d8994b",
        "open": [
-        "84be87e40bbe673c7cfd3cc43d41f856"
+        "50a1271527521139409502deb28624cc"
        ]
       }
      }
@@ -1571,12 +1583,16 @@
      "day": "2027-01-02",
      "label": "n8",
      "body": {
-      "note": "AQEAAj8OAABTLwAA6mEAAAADAAFRVDUOt42WbvqdEev4b3jYmUsBhL6H5Au-Zzx8_TzEPUH4VqSkgy382kLJIPfdDILZE7Os5xBMjczGZckUlgnIXm5ww-ixnVstNI18qWVIFXiT6kopR7-f2aBREvsqybGNhwA",
-      "token": "hL6H5Au-Zzx8_TzEPUH4Vg"
+      "note": "AQEAAj8OAABTLwAA6mEAAAADAAFRVDUOt42WbvqdEev4b3jYmUsBUKEnFSdSETlAlQLesoYkzNiQBGnmfvhUPaRyvvT94xdzt0g6cwKGUtBUpT92FxCf-vO5dQIG_-Qgb6EiIb6HvCs_1fou1l9iycZKppvQ9QY"
      },
      "expect": {
       "note": "AQEAAj8OAABTLwAA6mEAAAADAAFRVMDDeMwZbqlfkg7C949wQuIAG6ovMDyQfZ0gCvoj0RhRaZSenLIjz51kJbQwjIJcBNAWZpv3QhblssAgNW4O35WGIinRVqYCGaWOQTiAGdxcDw",
-      "outcome": "unrated",
+      "settled": [
+       {
+        "token": "UKEnFSdSETlAlQLesoYkzA",
+        "outcome": "unrated"
+       }
+      ],
       "fields": {
        "kid": 1,
        "rating": 147214,
@@ -1618,12 +1634,39 @@
    ]
   },
   {
-   "name": "a retry gets the stored answer, after a rotation and after the note's expiry",
+   "name": "a retry gets the stored answer after a rotation, through the used note's day + 181",
    "steps": [
     {
      "request": "match",
      "day": "2026-12-14",
      "label": "n1",
+     "body": {
+      "note": "new",
+      "seat": "A",
+      "seatHash": "5efff3f3a6b52d3843fb2d2f69c917fabc3aa6e3e3240f4798d3bf9066033ee3"
+     },
+     "expect": {
+      "status": "waiting",
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQeHmWdI31965FUw0IlhmCo8BTUwJ6aEkrGvsfBydSrhlHEEd4HOFazPa2acvTR50TeAwriUep36Wh1H3uIM3KU4kG7TBpLkW-DH4uE0_CdhVrPRrl_hrS7SFRjb_Dcr3cg4",
+      "token": "TUwJ6aEkrGvsfBydSrhlHA",
+      "fields": {
+       "kid": 1,
+       "rating": 150000,
+       "deviation": 35000,
+       "volatility": 60000,
+       "games": 0,
+       "conduct": 0,
+       "day": "2026-12-14",
+       "id": "e1e659d237d7deb9154c342258660a8f",
+       "open": [
+        "4d4c09e9a124ac6bec7c1c9d4ab8651c"
+       ]
+      }
+     }
+    },
+    {
+     "request": "match",
+     "day": "2026-12-15",
      "body": {
       "note": "new",
       "seat": "A",
@@ -1666,14 +1709,18 @@
      "day": "2026-12-20",
      "label": "lost",
      "body": {
-      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQeHmWdI31965FUw0IlhmCo8BTUwJ6aEkrGvsfBydSrhlHEEd4HOFazPa2acvTR50TeAwriUep36Wh1H3uIM3KU4kG7TBpLkW-DH4uE0_CdhVrPRrl_hrS7SFRjb_Dcr3cg4",
-      "token": "TUwJ6aEkrGvsfBydSrhlHA"
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQeHmWdI31965FUw0IlhmCo8BTUwJ6aEkrGvsfBydSrhlHEEd4HOFazPa2acvTR50TeAwriUep36Wh1H3uIM3KU4kG7TBpLkW-DH4uE0_CdhVrPRrl_hrS7SFRjb_Dcr3cg4"
      },
      "expect": {
       "note": "AQEAAolXAABxaAAA6mAAAAABAABRR5ju0EFEPrguZQ9_5MK_KQIAAWU8GWcWU4x27Fd2iU2ceC6vEdXNmRaeMOyUFqzxh42RWcwUwLTdFEhlYlbJmsFQJ-CEHeaWYrmx1ZZCvnDTCg",
-      "outcome": "rated",
-      "score": 2,
-      "conduct": 0,
+      "settled": [
+       {
+        "token": "TUwJ6aEkrGvsfBydSrhlHA",
+        "outcome": "rated",
+        "score": 2,
+        "conduct": 0
+       }
+      ],
       "fields": {
        "kid": 1,
        "rating": 166231,
@@ -1692,16 +1739,20 @@
     },
     {
      "request": "settle",
-     "day": "2027-07-01",
+     "day": "2027-06-13",
      "body": {
-      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQeHmWdI31965FUw0IlhmCo8BTUwJ6aEkrGvsfBydSrhlHEEd4HOFazPa2acvTR50TeAwriUep36Wh1H3uIM3KU4kG7TBpLkW-DH4uE0_CdhVrPRrl_hrS7SFRjb_Dcr3cg4",
-      "token": "TUwJ6aEkrGvsfBydSrhlHA"
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQeHmWdI31965FUw0IlhmCo8BTUwJ6aEkrGvsfBydSrhlHEEd4HOFazPa2acvTR50TeAwriUep36Wh1H3uIM3KU4kG7TBpLkW-DH4uE0_CdhVrPRrl_hrS7SFRjb_Dcr3cg4"
      },
      "expect": {
       "note": "AQEAAolXAABxaAAA6mAAAAABAABRR5ju0EFEPrguZQ9_5MK_KQIAAWU8GWcWU4x27Fd2iU2ceC6vEdXNmRaeMOyUFqzxh42RWcwUwLTdFEhlYlbJmsFQJ-CEHeaWYrmx1ZZCvnDTCg",
-      "outcome": "rated",
-      "score": 2,
-      "conduct": 0,
+      "settled": [
+       {
+        "token": "TUwJ6aEkrGvsfBydSrhlHA",
+        "outcome": "rated",
+        "score": 2,
+        "conduct": 0
+       }
+      ],
       "fields": {
        "kid": 1,
        "rating": 166231,
@@ -1717,13 +1768,24 @@
     },
     {
      "request": "renew",
-     "day": "2027-07-01",
+     "day": "2027-06-13",
      "body": {
       "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQeHmWdI31965FUw0IlhmCo8BTUwJ6aEkrGvsfBydSrhlHEEd4HOFazPa2acvTR50TeAwriUep36Wh1H3uIM3KU4kG7TBpLkW-DH4uE0_CdhVrPRrl_hrS7SFRjb_Dcr3cg4"
      },
      "expect": {
       "status": 409,
       "code": "note_spent"
+     }
+    },
+    {
+     "request": "settle",
+     "day": "2027-06-14",
+     "body": {
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQeHmWdI31965FUw0IlhmCo8BTUwJ6aEkrGvsfBydSrhlHEEd4HOFazPa2acvTR50TeAwriUep36Wh1H3uIM3KU4kG7TBpLkW-DH4uE0_CdhVrPRrl_hrS7SFRjb_Dcr3cg4"
+     },
+     "expect": {
+      "status": 409,
+      "code": "note_expired"
      }
     },
     {
@@ -1792,12 +1854,16 @@
      "day": "2026-12-14",
      "label": "n2",
      "body": {
-      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQeHmWdI31965FUw0IlhmCo8BTUwJ6aEkrGvsfBydSrhlHEEd4HOFazPa2acvTR50TeAwriUep36Wh1H3uIM3KU4kG7TBpLkW-DH4uE0_CdhVrPRrl_hrS7SFRjb_Dcr3cg4",
-      "token": "TUwJ6aEkrGvsfBydSrhlHA"
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQeHmWdI31965FUw0IlhmCo8BTUwJ6aEkrGvsfBydSrhlHEEd4HOFazPa2acvTR50TeAwriUep36Wh1H3uIM3KU4kG7TBpLkW-DH4uE0_CdhVrPRrl_hrS7SFRjb_Dcr3cg4"
      },
      "expect": {
       "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQZju0EFEPrguZQ9_5MK_KQIAQ8W1Q0l89EfpLB7M86850UIWofiF0PqAhBFOYpH7ltu38aSu8fJQd_FyMEim6RNzwyk6-uqn3lpWyWnQZpYGBw",
-      "outcome": "unrated",
+      "settled": [
+       {
+        "token": "TUwJ6aEkrGvsfBydSrhlHA",
+        "outcome": "unrated"
+       }
+      ],
       "fields": {
        "kid": 1,
        "rating": 150000,
@@ -1879,7 +1945,7 @@
    ]
   },
   {
-   "name": "five open Games, then note_full; the settle refusals",
+   "name": "five open Games, then note_full; nothing to settle",
    "steps": [
     {
      "request": "match",
@@ -1920,8 +1986,8 @@
      },
      "expect": {
       "status": "waiting",
-      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQZju0EFEPrguZQ9_5MK_KQICTUwJ6aEkrGvsfBydSrhlHFxy2uBYWgJxhn-fAURMYqeezUNsUmYdMEzIQ3kvnBJdu4tmCcDbIaMtKhRobzOWoXiWGzI2g8Y9fuOZ8dzLEaPcikW3EZhM3m2nbJXJRv8J",
-      "token": "XHLa4FhaAnGGf58BRExipw",
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQZju0EFEPrguZQ9_5MK_KQICFi22iXJ60ut9-dXAKGBszU1MCemhJKxr7HwcnUq4ZRxAdiaTlsVvfYZr19HQSigjlytF7I8Gy-wj93SgZcWFLhfprR80Ikkytfs3_S9wOgmDIfwNTCL46tz8RI3aa5MO",
+      "token": "Fi22iXJ60ut9-dXAKGBszQ",
       "fields": {
        "kid": 1,
        "rating": 150000,
@@ -1932,8 +1998,8 @@
        "day": "2026-12-14",
        "id": "98eed041443eb82e650f7fe4c2bf2902",
        "open": [
-        "4d4c09e9a124ac6bec7c1c9d4ab8651c",
-        "5c72dae0585a0271867f9f01444c62a7"
+        "162db689727ad2eb7df9d5c028606ccd",
+        "4d4c09e9a124ac6bec7c1c9d4ab8651c"
        ]
       }
      }
@@ -1943,14 +2009,14 @@
      "day": "2026-12-14",
      "label": "n3",
      "body": {
-      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQZju0EFEPrguZQ9_5MK_KQICTUwJ6aEkrGvsfBydSrhlHFxy2uBYWgJxhn-fAURMYqeezUNsUmYdMEzIQ3kvnBJdu4tmCcDbIaMtKhRobzOWoXiWGzI2g8Y9fuOZ8dzLEaPcikW3EZhM3m2nbJXJRv8J",
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQZju0EFEPrguZQ9_5MK_KQICFi22iXJ60ut9-dXAKGBszU1MCemhJKxr7HwcnUq4ZRxAdiaTlsVvfYZr19HQSigjlytF7I8Gy-wj93SgZcWFLhfprR80Ikkytfs3_S9wOgmDIfwNTCL46tz8RI3aa5MO",
       "seat": "C",
       "seatHash": "865e60ad87661b2c2b9e7e26d18a3f354f74d1e7911f5e52bb6f0e4cac3925b1"
      },
      "expect": {
       "status": "waiting",
-      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQddpTiMX4nd0dF9fOHJx-wsDGjLm4_yrrow4jnGsPTqQQ01MCemhJKxr7HwcnUq4ZRxcctrgWFoCcYZ_nwFETGKnkXgAdhopIZMNUGG9hHlwcOvSqdDmJE6b5ZIEQTfBLOiZhAx-Ie4z3vrK91UrSUtMLizblNSfysZINoCObMwiDQ",
-      "token": "GjLm4_yrrow4jnGsPTqQQw",
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQddpTiMX4nd0dF9fOHJx-wsDFi22iXJ60ut9-dXAKGBszU1MCemhJKxr7HwcnUq4ZRzcF2wrT7FeXr3DhIMIwGADwxNouYoNMjeZ8IAMXyzpWpmBQL_hnkAgVRBs7FoEZbraqssgPGtJnoSCvOyioDawYULc2duj6rJEnQGg3PIrAw",
+      "token": "3BdsK0-xXl69w4SDCMBgAw",
       "fields": {
        "kid": 1,
        "rating": 150000,
@@ -1961,9 +2027,9 @@
        "day": "2026-12-14",
        "id": "d7694e2317e27774745f5f387271fb0b",
        "open": [
-        "1a32e6e3fcabae8c388e71ac3d3a9043",
+        "162db689727ad2eb7df9d5c028606ccd",
         "4d4c09e9a124ac6bec7c1c9d4ab8651c",
-        "5c72dae0585a0271867f9f01444c62a7"
+        "dc176c2b4fb15e5ebdc3848308c06003"
        ]
       }
      }
@@ -1973,14 +2039,14 @@
      "day": "2026-12-14",
      "label": "n4",
      "body": {
-      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQddpTiMX4nd0dF9fOHJx-wsDGjLm4_yrrow4jnGsPTqQQ01MCemhJKxr7HwcnUq4ZRxcctrgWFoCcYZ_nwFETGKnkXgAdhopIZMNUGG9hHlwcOvSqdDmJE6b5ZIEQTfBLOiZhAx-Ie4z3vrK91UrSUtMLizblNSfysZINoCObMwiDQ",
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQddpTiMX4nd0dF9fOHJx-wsDFi22iXJ60ut9-dXAKGBszU1MCemhJKxr7HwcnUq4ZRzcF2wrT7FeXr3DhIMIwGADwxNouYoNMjeZ8IAMXyzpWpmBQL_hnkAgVRBs7FoEZbraqssgPGtJnoSCvOyioDawYULc2duj6rJEnQGg3PIrAw",
       "seat": "D",
       "seatHash": "ddc021e026d36021301b38ed797d343ef8c1782f73e530b3f2cdcd59ea05106e"
      },
      "expect": {
       "status": "waiting",
-      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQXeQ5yc-6r2BFaAqcTVfXloEGjLm4_yrrow4jnGsPTqQQ01MCemhJKxr7HwcnUq4ZRxcctrgWFoCcYZ_nwFETGKn2PK1cXqdcwmkvPJI5uWWcA4exbC_A32vxDU687_KCpt6LYTg1TLj_9GX8tVzhStSVyf1qWbav104HkLOaEer21Hzeawh98eXH8TXlRjCywE",
-      "token": "2PK1cXqdcwmkvPJI5uWWcA",
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQXeQ5yc-6r2BFaAqcTVfXloEFi22iXJ60ut9-dXAKGBszU1MCemhJKxr7HwcnUq4ZRy9LHtwfGcFR4dwt9SR7bxy3BdsK0-xXl69w4SDCMBgAxDNxiobOyMQZ_arFoD8rC_gR6zME2rtz3uQUoIyBsqrHhvwkre1rCRdqJ7GNH-5rNaoGMppUfN9DHhYTVyE3Q4",
+      "token": "vSx7cHxnBUeHcLfUke28cg",
       "fields": {
        "kid": 1,
        "rating": 150000,
@@ -1991,10 +2057,10 @@
        "day": "2026-12-14",
        "id": "7790e7273eeabd8115a02a71355f5e5a",
        "open": [
-        "1a32e6e3fcabae8c388e71ac3d3a9043",
+        "162db689727ad2eb7df9d5c028606ccd",
         "4d4c09e9a124ac6bec7c1c9d4ab8651c",
-        "5c72dae0585a0271867f9f01444c62a7",
-        "d8f2b5717a9d7309a4bcf248e6e59670"
+        "bd2c7b707c6705478770b7d491edbc72",
+        "dc176c2b4fb15e5ebdc3848308c06003"
        ]
       }
      }
@@ -2004,14 +2070,14 @@
      "day": "2026-12-14",
      "label": "n5",
      "body": {
-      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQXeQ5yc-6r2BFaAqcTVfXloEGjLm4_yrrow4jnGsPTqQQ01MCemhJKxr7HwcnUq4ZRxcctrgWFoCcYZ_nwFETGKn2PK1cXqdcwmkvPJI5uWWcA4exbC_A32vxDU687_KCpt6LYTg1TLj_9GX8tVzhStSVyf1qWbav104HkLOaEer21Hzeawh98eXH8TXlRjCywE",
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQXeQ5yc-6r2BFaAqcTVfXloEFi22iXJ60ut9-dXAKGBszU1MCemhJKxr7HwcnUq4ZRy9LHtwfGcFR4dwt9SR7bxy3BdsK0-xXl69w4SDCMBgAxDNxiobOyMQZ_arFoD8rC_gR6zME2rtz3uQUoIyBsqrHhvwkre1rCRdqJ7GNH-5rNaoGMppUfN9DHhYTVyE3Q4",
       "seat": "E",
       "seatHash": "e320b71e09ee875210cfcb4321e6705b287394b9dcc5a2ca05de3c0ca0139140"
      },
      "expect": {
       "status": "waiting",
-      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQQHEUsw38IAIV155icAVxJMFGjLm4_yrrow4jnGsPTqQQ01MCemhJKxr7HwcnUq4ZRxcctrgWFoCcYZ_nwFETGKntejc5QMQ1qCujCgPyudL0tjytXF6nXMJpLzySObllnACcWKoecfrqw5a5VrcwK_HKPnk8gtoanKANowZgEUEV6F_-ag1_5mtUXkfr9jqbuhn1vtwTBqtCekz3YckjKAP",
-      "token": "tejc5QMQ1qCujCgPyudL0g",
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQQHEUsw38IAIV155icAVxJMFFi22iXJ60ut9-dXAKGBszU1MCemhJKxr7HwcnUq4ZRy9LHtwfGcFR4dwt9SR7bxy0miUeX4AcEfBug8mE0b9vdwXbCtPsV5evcOEgwjAYAP4x2aDZwEhhc1Kv4si4coOlAFeNTpXAOJbrEPLEGmOo4ZkjujOAY1O3ndSGe9vCCqKYYWFcikzDwYvyInd0roJ",
+      "token": "0miUeX4AcEfBug8mE0b9vQ",
       "fields": {
        "kid": 1,
        "rating": 150000,
@@ -2022,11 +2088,11 @@
        "day": "2026-12-14",
        "id": "01c452cc37f08008575e7989c015c493",
        "open": [
-        "1a32e6e3fcabae8c388e71ac3d3a9043",
+        "162db689727ad2eb7df9d5c028606ccd",
         "4d4c09e9a124ac6bec7c1c9d4ab8651c",
-        "5c72dae0585a0271867f9f01444c62a7",
-        "b5e8dce50310d6a0ae8c280fcae74bd2",
-        "d8f2b5717a9d7309a4bcf248e6e59670"
+        "bd2c7b707c6705478770b7d491edbc72",
+        "d26894797e007047c1ba0f261346fdbd",
+        "dc176c2b4fb15e5ebdc3848308c06003"
        ]
       }
      }
@@ -2035,7 +2101,7 @@
      "request": "match",
      "day": "2026-12-14",
      "body": {
-      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQQHEUsw38IAIV155icAVxJMFGjLm4_yrrow4jnGsPTqQQ01MCemhJKxr7HwcnUq4ZRxcctrgWFoCcYZ_nwFETGKntejc5QMQ1qCujCgPyudL0tjytXF6nXMJpLzySObllnACcWKoecfrqw5a5VrcwK_HKPnk8gtoanKANowZgEUEV6F_-ag1_5mtUXkfr9jqbuhn1vtwTBqtCekz3YckjKAP",
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQQHEUsw38IAIV155icAVxJMFFi22iXJ60ut9-dXAKGBszU1MCemhJKxr7HwcnUq4ZRy9LHtwfGcFR4dwt9SR7bxy0miUeX4AcEfBug8mE0b9vdwXbCtPsV5evcOEgwjAYAP4x2aDZwEhhc1Kv4si4coOlAFeNTpXAOJbrEPLEGmOo4ZkjujOAY1O3ndSGe9vCCqKYYWFcikzDwYvyInd0roJ",
       "seat": "F",
       "seatHash": "b906488658daaa468a8ee4dc01a8d43123e70fe7a6c356f2586ceef7e393cf7f"
      },
@@ -2048,8 +2114,7 @@
      "request": "settle",
      "day": "2026-12-14",
      "body": {
-      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQQHEUsw38IAIV155icAVxJMFGjLm4_yrrow4jnGsPTqQQ01MCemhJKxr7HwcnUq4ZRxcctrgWFoCcYZ_nwFETGKntejc5QMQ1qCujCgPyudL0tjytXF6nXMJpLzySObllnACcWKoecfrqw5a5VrcwK_HKPnk8gtoanKANowZgEUEV6F_-ag1_5mtUXkfr9jqbuhn1vtwTBqtCekz3YckjKAP",
-      "token": "TUwJ6aEkrGvsfBydSrhlHA"
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQQHEUsw38IAIV155icAVxJMFFi22iXJ60ut9-dXAKGBszU1MCemhJKxr7HwcnUq4ZRy9LHtwfGcFR4dwt9SR7bxy0miUeX4AcEfBug8mE0b9vdwXbCtPsV5evcOEgwjAYAP4x2aDZwEhhc1Kv4si4coOlAFeNTpXAOJbrEPLEGmOo4ZkjujOAY1O3ndSGe9vCCqKYYWFcikzDwYvyInd0roJ"
      },
      "expect": {
       "status": 409,
@@ -2060,58 +2125,17 @@
      "request": "settle",
      "day": "2026-12-14",
      "body": {
-      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQeHmWdI31965FUw0IlhmCo8BTUwJ6aEkrGvsfBydSrhlHEEd4HOFazPa2acvTR50TeAwriUep36Wh1H3uIM3KU4kG7TBpLkW-DH4uE0_CdhVrPRrl_hrS7SFRjb_Dcr3cg4",
-      "token": "XHLa4FhaAnGGf58BRExipw"
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQeHmWdI31965FUw0IlhmCo8BTUwJ6aEkrGvsfBydSrhlHEEd4HOFazPa2acvTR50TeAwriUep36Wh1H3uIM3KU4kG7TBpLkW-DH4uE0_CdhVrPRrl_hrS7SFRjb_Dcr3cg4"
      },
      "expect": {
       "status": 409,
       "code": "note_spent"
      }
-    },
-    {
-     "request": "match",
-     "day": "2026-12-14",
-     "label": "other",
-     "body": {
-      "note": "new",
-      "seat": "G",
-      "seatHash": "545cd8b39c852742f4382122f020cbc20b77633cc8dd51dba6483b7e7a568290"
-     },
-     "expect": {
-      "status": "waiting",
-      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQbbLAYqEEokeBGniGph7UEQBSvwo-3dqbNtHClQbys1S8QmNv6LRn0bgwoa5Zhr4H0cax9wmJyZRu6pWjyYL-i-xs-roX5XJ9hBbKtlCrb-xCqa-xmFNJcmxmHDSS5506wA",
-      "token": "Svwo-3dqbNtHClQbys1S8Q",
-      "fields": {
-       "kid": 1,
-       "rating": 150000,
-       "deviation": 35000,
-       "volatility": 60000,
-       "games": 0,
-       "conduct": 0,
-       "day": "2026-12-14",
-       "id": "b6cb018a8412891e0469e21a987b5044",
-       "open": [
-        "4afc28fb776a6cdb470a541bcacd52f1"
-       ]
-      }
-     }
-    },
-    {
-     "request": "settle",
-     "day": "2026-12-14",
-     "body": {
-      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQbbLAYqEEokeBGniGph7UEQBSvwo-3dqbNtHClQbys1S8QmNv6LRn0bgwoa5Zhr4H0cax9wmJyZRu6pWjyYL-i-xs-roX5XJ9hBbKtlCrb-xCqa-xmFNJcmxmHDSS5506wA",
-      "token": "TUwJ6aEkrGvsfBydSrhlHA"
-     },
-     "expect": {
-      "status": 409,
-      "code": "note_not_open"
-     }
     }
    ]
   },
   {
-   "name": "a result left unsettled more than 30 days makes the note overdue",
+   "name": "away 40 days with two finished Games: overdue for a Ticket, one settle takes both in the order written",
    "steps": [
     {
      "request": "match",
@@ -2152,8 +2176,8 @@
      },
      "expect": {
       "status": "waiting",
-      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQZju0EFEPrguZQ9_5MK_KQICTUwJ6aEkrGvsfBydSrhlHFxy2uBYWgJxhn-fAURMYqeezUNsUmYdMEzIQ3kvnBJdu4tmCcDbIaMtKhRobzOWoXiWGzI2g8Y9fuOZ8dzLEaPcikW3EZhM3m2nbJXJRv8J",
-      "token": "XHLa4FhaAnGGf58BRExipw",
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQZju0EFEPrguZQ9_5MK_KQICFi22iXJ60ut9-dXAKGBszU1MCemhJKxr7HwcnUq4ZRxAdiaTlsVvfYZr19HQSigjlytF7I8Gy-wj93SgZcWFLhfprR80Ikkytfs3_S9wOgmDIfwNTCL46tz8RI3aa5MO",
+      "token": "Fi22iXJ60ut9-dXAKGBszQ",
       "fields": {
        "kid": 1,
        "rating": 150000,
@@ -2164,19 +2188,19 @@
        "day": "2026-12-14",
        "id": "98eed041443eb82e650f7fe4c2bf2902",
        "open": [
-        "4d4c09e9a124ac6bec7c1c9d4ab8651c",
-        "5c72dae0585a0271867f9f01444c62a7"
+        "162db689727ad2eb7df9d5c028606ccd",
+        "4d4c09e9a124ac6bec7c1c9d4ab8651c"
        ]
       }
      }
     },
     {
-     "end": "A",
+     "end": "B",
      "day": "2026-12-20",
      "result": {
       "outcome": "rated",
       "score": 0,
-      "conduct": 0,
+      "conduct": 1,
       "opponent": {
        "rating": 120000,
        "deviation": 9000
@@ -2184,8 +2208,8 @@
      }
     },
     {
-     "end": "B",
-     "day": "2027-01-25",
+     "end": "A",
+     "day": "2026-12-22",
      "result": {
       "outcome": "rated",
       "score": 2,
@@ -2201,10 +2225,10 @@
      "day": "2027-01-19",
      "label": "n3",
      "body": {
-      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQZju0EFEPrguZQ9_5MK_KQICTUwJ6aEkrGvsfBydSrhlHFxy2uBYWgJxhn-fAURMYqeezUNsUmYdMEzIQ3kvnBJdu4tmCcDbIaMtKhRobzOWoXiWGzI2g8Y9fuOZ8dzLEaPcikW3EZhM3m2nbJXJRv8J"
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQZju0EFEPrguZQ9_5MK_KQICFi22iXJ60ut9-dXAKGBszU1MCemhJKxr7HwcnUq4ZRxAdiaTlsVvfYZr19HQSigjlytF7I8Gy-wj93SgZcWFLhfprR80Ikkytfs3_S9wOgmDIfwNTCL46tz8RI3aa5MO"
      },
      "expect": {
-      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRZddpTiMX4nd0dF9fOHJx-wsCTUwJ6aEkrGvsfBydSrhlHFxy2uBYWgJxhn-fAURMYqcl9_gs-LHZtcVLUPDKGd6LzXzS2eMrd1caj-YBGxInKjlZAtklkcq0HstCyVGCfC1zjv68qrtBOaSOnL1_cpkI",
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRZddpTiMX4nd0dF9fOHJx-wsCFi22iXJ60ut9-dXAKGBszU1MCemhJKxr7HwcnUq4ZRxjNDqZKi7I_n7F5XSGj4h8wIOed-DHB2n1oTXw0VmexJrvRdgfzhgnHLIB6ANj7BGk_yiIHGlb0qA3bah3mBcL",
       "fields": {
        "kid": 1,
        "rating": 150000,
@@ -2215,8 +2239,8 @@
        "day": "2027-01-19",
        "id": "d7694e2317e27774745f5f387271fb0b",
        "open": [
-        "4d4c09e9a124ac6bec7c1c9d4ab8651c",
-        "5c72dae0585a0271867f9f01444c62a7"
+        "162db689727ad2eb7df9d5c028606ccd",
+        "4d4c09e9a124ac6bec7c1c9d4ab8651c"
        ]
       }
      }
@@ -2225,7 +2249,7 @@
      "request": "renew",
      "day": "2027-01-20",
      "body": {
-      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRZddpTiMX4nd0dF9fOHJx-wsCTUwJ6aEkrGvsfBydSrhlHFxy2uBYWgJxhn-fAURMYqcl9_gs-LHZtcVLUPDKGd6LzXzS2eMrd1caj-YBGxInKjlZAtklkcq0HstCyVGCfC1zjv68qrtBOaSOnL1_cpkI"
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRZddpTiMX4nd0dF9fOHJx-wsCFi22iXJ60ut9-dXAKGBszU1MCemhJKxr7HwcnUq4ZRxjNDqZKi7I_n7F5XSGj4h8wIOed-DHB2n1oTXw0VmexJrvRdgfzhgnHLIB6ANj7BGk_yiIHGlb0qA3bah3mBcL"
      },
      "expect": {
       "status": 409,
@@ -2234,9 +2258,9 @@
     },
     {
      "request": "match",
-     "day": "2027-01-25",
+     "day": "2027-01-31",
      "body": {
-      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRZddpTiMX4nd0dF9fOHJx-wsCTUwJ6aEkrGvsfBydSrhlHFxy2uBYWgJxhn-fAURMYqcl9_gs-LHZtcVLUPDKGd6LzXzS2eMrd1caj-YBGxInKjlZAtklkcq0HstCyVGCfC1zjv68qrtBOaSOnL1_cpkI",
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRZddpTiMX4nd0dF9fOHJx-wsCFi22iXJ60ut9-dXAKGBszU1MCemhJKxr7HwcnUq4ZRxjNDqZKi7I_n7F5XSGj4h8wIOed-DHB2n1oTXw0VmexJrvRdgfzhgnHLIB6ANj7BGk_yiIHGlb0qA3bah3mBcL",
       "seat": "C",
       "seatHash": "865e60ad87661b2c2b9e7e26d18a3f354f74d1e7911f5e52bb6f0e4cac3925b1"
      },
@@ -2247,66 +2271,64 @@
     },
     {
      "request": "settle",
-     "day": "2027-01-25",
-     "body": {
-      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRZddpTiMX4nd0dF9fOHJx-wsCTUwJ6aEkrGvsfBydSrhlHFxy2uBYWgJxhn-fAURMYqcl9_gs-LHZtcVLUPDKGd6LzXzS2eMrd1caj-YBGxInKjlZAtklkcq0HstCyVGCfC1zjv68qrtBOaSOnL1_cpkI",
-      "token": "XHLa4FhaAnGGf58BRExipw"
-     },
-     "expect": {
-      "status": 409,
-      "code": "note_overdue"
-     }
-    },
-    {
-     "request": "settle",
-     "day": "2027-01-25",
+     "day": "2027-01-31",
      "label": "n4",
      "body": {
-      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRZddpTiMX4nd0dF9fOHJx-wsCTUwJ6aEkrGvsfBydSrhlHFxy2uBYWgJxhn-fAURMYqcl9_gs-LHZtcVLUPDKGd6LzXzS2eMrd1caj-YBGxInKjlZAtklkcq0HstCyVGCfC1zjv68qrtBOaSOnL1_cpkI",
-      "token": "TUwJ6aEkrGvsfBydSrhlHA"
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRZddpTiMX4nd0dF9fOHJx-wsCFi22iXJ60ut9-dXAKGBszU1MCemhJKxr7HwcnUq4ZRxjNDqZKi7I_n7F5XSGj4h8wIOed-DHB2n1oTXw0VmexJrvRdgfzhgnHLIB6ANj7BGk_yiIHGlb0qA3bah3mBcL"
      },
      "expect": {
-      "note": "AQEAAbXUAABvhwAA6mMAAAABAABRa3eQ5yc-6r2BFaAqcTVfXloBXHLa4FhaAnGGf58BRExip9VuZ5-Fa1tddTCp4CuEukhluwg0MYFnr0Y2DQ7CpjrgpvLWS73ge78gqpD2PHQwTpSrTuKD2M4cPCroyZqeVwk",
-      "outcome": "rated",
-      "score": 0,
-      "conduct": 0,
-      "fields": {
-       "kid": 1,
-       "rating": 112084,
-       "deviation": 28551,
-       "volatility": 60003,
-       "games": 1,
-       "conduct": 0,
-       "day": "2027-01-25",
-       "id": "7790e7273eeabd8115a02a71355f5e5a",
-       "open": [
-        "5c72dae0585a0271867f9f01444c62a7"
-       ]
-      }
-     }
-    },
-    {
-     "request": "settle",
-     "day": "2027-01-25",
-     "body": {
-      "note": "AQEAAbXUAABvhwAA6mMAAAABAABRa3eQ5yc-6r2BFaAqcTVfXloBXHLa4FhaAnGGf58BRExip9VuZ5-Fa1tddTCp4CuEukhluwg0MYFnr0Y2DQ7CpjrgpvLWS73ge78gqpD2PHQwTpSrTuKD2M4cPCroyZqeVwk",
-      "token": "XHLa4FhaAnGGf58BRExipw"
-     },
-     "expect": {
-      "note": "AQEAAgnsAABmhAAA6mUAAAACAABRawHEUsw38IAIV155icAVxJMA4eldVpbHgN_GszUynC9gW_6frkcA1D4HCrAVBPGs5Q76VTujbruTTz4vNm6-btBoTuWp2QphMQn904vrR1RBAw",
-      "outcome": "rated",
-      "score": 2,
-      "conduct": 0,
+      "note": "AQEAAgnsAABmhAAA6mUAAAACAAFRcXeQ5yc-6r2BFaAqcTVfXloAEkgtKsz9H8Lk2vuluqeebjWn9ZZwuCodbAJ5ZZcuwRTrJnAlmDTLruS042n5WKQeXgbR7m6GtP0OePrQCfpADw",
+      "settled": [
+       {
+        "token": "Fi22iXJ60ut9-dXAKGBszQ",
+        "outcome": "rated",
+        "score": 0,
+        "conduct": 1
+       },
+       {
+        "token": "TUwJ6aEkrGvsfBydSrhlHA",
+        "outcome": "rated",
+        "score": 2,
+        "conduct": 0
+       }
+      ],
       "fields": {
        "kid": 1,
        "rating": 133612,
        "deviation": 26244,
        "volatility": 60005,
        "games": 2,
-       "conduct": 0,
-       "day": "2027-01-25",
-       "id": "01c452cc37f08008575e7989c015c493",
+       "conduct": 1,
+       "day": "2027-01-31",
+       "id": "7790e7273eeabd8115a02a71355f5e5a",
        "open": []
+      }
+     }
+    },
+    {
+     "request": "match",
+     "day": "2027-01-31",
+     "body": {
+      "note": "AQEAAgnsAABmhAAA6mUAAAACAAFRcXeQ5yc-6r2BFaAqcTVfXloAEkgtKsz9H8Lk2vuluqeebjWn9ZZwuCodbAJ5ZZcuwRTrJnAlmDTLruS042n5WKQeXgbR7m6GtP0OePrQCfpADw",
+      "seat": "C",
+      "seatHash": "865e60ad87661b2c2b9e7e26d18a3f354f74d1e7911f5e52bb6f0e4cac3925b1"
+     },
+     "expect": {
+      "status": "waiting",
+      "note": "AQEAAgnsAABmhAAA6mUAAAACAAFRcQHEUsw38IAIV155icAVxJMB4d2zivMQWy1upYq-VM-kW1Mdw07O8xD3bmwDyCUykQZqm_JZShXxI9D3NestbkVDyhJMYuCHGXXl2kH9GWzmA9KBDrAyBBK16U-8Nabu5go",
+      "token": "4d2zivMQWy1upYq-VM-kWw",
+      "fields": {
+       "kid": 1,
+       "rating": 133612,
+       "deviation": 26244,
+       "volatility": 60005,
+       "games": 2,
+       "conduct": 1,
+       "day": "2027-01-31",
+       "id": "01c452cc37f08008575e7989c015c493",
+       "open": [
+        "e1ddb38af3105b2d6ea58abe54cfa45b"
+       ]
       }
      }
     }
@@ -2384,8 +2406,8 @@
      },
      "expect": {
       "status": "waiting",
-      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQZju0EFEPrguZQ9_5MK_KQICTUwJ6aEkrGvsfBydSrhlHFxy2uBYWgJxhn-fAURMYqeezUNsUmYdMEzIQ3kvnBJdu4tmCcDbIaMtKhRobzOWoXiWGzI2g8Y9fuOZ8dzLEaPcikW3EZhM3m2nbJXJRv8J",
-      "token": "XHLa4FhaAnGGf58BRExipw",
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQZju0EFEPrguZQ9_5MK_KQICC7QjpJTd2EWVeVLYVYFUh01MCemhJKxr7HwcnUq4ZRwM8uF6j2zPrJVnU6OMzt2JqlGmcEMHB-JAEc8lGrzzMg1evOdpgRa4gRULfjPQoxTaIisE4d1Pndr6MnhJFbEH",
+      "token": "C7QjpJTd2EWVeVLYVYFUhw",
       "fields": {
        "kid": 1,
        "rating": 150000,
@@ -2396,8 +2418,141 @@
        "day": "2026-12-14",
        "id": "98eed041443eb82e650f7fe4c2bf2902",
        "open": [
-        "4d4c09e9a124ac6bec7c1c9d4ab8651c",
-        "5c72dae0585a0271867f9f01444c62a7"
+        "0bb423a494ddd845957952d855815487",
+        "4d4c09e9a124ac6bec7c1c9d4ab8651c"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "a client that hangs up after the Matchmaker's step gets its Game's token on a retry, however late",
+   "steps": [
+    {
+     "request": "match",
+     "day": "2026-12-14",
+     "label": "n1",
+     "body": {
+      "note": "new",
+      "seat": "A",
+      "seatHash": "5efff3f3a6b52d3843fb2d2f69c917fabc3aa6e3e3240f4798d3bf9066033ee3"
+     },
+     "expect": {
+      "status": "waiting",
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQeHmWdI31965FUw0IlhmCo8BTUwJ6aEkrGvsfBydSrhlHEEd4HOFazPa2acvTR50TeAwriUep36Wh1H3uIM3KU4kG7TBpLkW-DH4uE0_CdhVrPRrl_hrS7SFRjb_Dcr3cg4",
+      "token": "TUwJ6aEkrGvsfBydSrhlHA",
+      "fields": {
+       "kid": 1,
+       "rating": 150000,
+       "deviation": 35000,
+       "volatility": 60000,
+       "games": 0,
+       "conduct": 0,
+       "day": "2026-12-14",
+       "id": "e1e659d237d7deb9154c342258660a8f",
+       "open": [
+        "4d4c09e9a124ac6bec7c1c9d4ab8651c"
+       ]
+      }
+     }
+    },
+    {
+     "request": "match",
+     "day": "2026-12-14",
+     "hangUp": true,
+     "body": {
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQeHmWdI31965FUw0IlhmCo8BTUwJ6aEkrGvsfBydSrhlHEEd4HOFazPa2acvTR50TeAwriUep36Wh1H3uIM3KU4kG7TBpLkW-DH4uE0_CdhVrPRrl_hrS7SFRjb_Dcr3cg4",
+      "seat": "B",
+      "seatHash": "571287bcbe9ccc2805220cdeecf8afe6d2b31d5a91bf2f8955760f20ec793949"
+     },
+     "expect": {
+      "hungUp": true
+     }
+    },
+    {
+     "request": "renew",
+     "day": "2026-12-15",
+     "body": {
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQeHmWdI31965FUw0IlhmCo8BTUwJ6aEkrGvsfBydSrhlHEEd4HOFazPa2acvTR50TeAwriUep36Wh1H3uIM3KU4kG7TBpLkW-DH4uE0_CdhVrPRrl_hrS7SFRjb_Dcr3cg4"
+     },
+     "expect": {
+      "status": 409,
+      "code": "note_spent"
+     }
+    },
+    {
+     "end": "B",
+     "day": "2026-12-20",
+     "result": {
+      "outcome": "rated",
+      "score": 0,
+      "conduct": 0,
+      "opponent": {
+       "rating": 150000,
+       "deviation": 35000
+      }
+     }
+    },
+    {
+     "forget": "B"
+    },
+    {
+     "request": "match",
+     "day": "2027-01-05",
+     "label": "n2",
+     "body": {
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQeHmWdI31965FUw0IlhmCo8BTUwJ6aEkrGvsfBydSrhlHEEd4HOFazPa2acvTR50TeAwriUep36Wh1H3uIM3KU4kG7TBpLkW-DH4uE0_CdhVrPRrl_hrS7SFRjb_Dcr3cg4",
+      "seat": "B",
+      "seatHash": "571287bcbe9ccc2805220cdeecf8afe6d2b31d5a91bf2f8955760f20ec793949"
+     },
+     "expect": {
+      "status": "waiting",
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRV5ju0EFEPrguZQ9_5MK_KQICFi22iXJ60ut9-dXAKGBszU1MCemhJKxr7HwcnUq4ZRwv7ZbM7iheJNpwazBat6p0f1pcOwYztYKjanMU9RQin2ds56q2sGRahZC0SaB-y_xbw172JuIdp8T7WbrmGzwD",
+      "token": "Fi22iXJ60ut9-dXAKGBszQ",
+      "fields": {
+       "kid": 1,
+       "rating": 150000,
+       "deviation": 35000,
+       "volatility": 60000,
+       "games": 0,
+       "conduct": 0,
+       "day": "2027-01-05",
+       "id": "98eed041443eb82e650f7fe4c2bf2902",
+       "open": [
+        "162db689727ad2eb7df9d5c028606ccd",
+        "4d4c09e9a124ac6bec7c1c9d4ab8651c"
+       ]
+      }
+     }
+    },
+    {
+     "request": "settle",
+     "day": "2027-01-05",
+     "body": {
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRV5ju0EFEPrguZQ9_5MK_KQICFi22iXJ60ut9-dXAKGBszU1MCemhJKxr7HwcnUq4ZRwv7ZbM7iheJNpwazBat6p0f1pcOwYztYKjanMU9RQin2ds56q2sGRahZC0SaB-y_xbw172JuIdp8T7WbrmGzwD"
+     },
+     "expect": {
+      "note": "AQEAAgqJAABxaAAA6mAAAAABAABRV9dpTiMX4nd0dF9fOHJx-wsBTUwJ6aEkrGvsfBydSrhlHDJ0xN6f9Dof4b47kJL6CylTwxKIUmR03EEcHD52DDLOyBvK1piQVZa31fJzcpT6EeI2OZp63YId6a-SqwIv0AQ",
+      "settled": [
+       {
+        "token": "Fi22iXJ60ut9-dXAKGBszQ",
+        "outcome": "rated",
+        "score": 0,
+        "conduct": 0
+       }
+      ],
+      "fields": {
+       "kid": 1,
+       "rating": 133769,
+       "deviation": 29032,
+       "volatility": 60000,
+       "games": 1,
+       "conduct": 0,
+       "day": "2027-01-05",
+       "id": "d7694e2317e27774745f5f387271fb0b",
+       "open": [
+        "4d4c09e9a124ac6bec7c1c9d4ab8651c"
        ]
       }
      }

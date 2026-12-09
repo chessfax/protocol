@@ -1532,6 +1532,7 @@ Game's pin (see "Versions in v3"). A `GET` has no body.
 | `POST /v3/invites/redeem` | none, rate-limited | `inviteCode`, `seatSecret` | `POST /v2/invites/{code}/redeem` |
 | `POST /v3/games/join` | none | `gameId`, `joinToken`, `seatSecret` | `POST /v2/games/{gameId}/join` |
 | `POST /v3/invites/cancel` | creator's seat (bearer) | `gameId` | `DELETE /v2/games/{gameId}/invite` |
+| `POST /v3/games/cancel` | seat (bearer) | `gameId` | none (new, v3.5) |
 | `POST /v3/sync` | a seat per Game (in the body) | `games`: 1 to 5 of `{ gameId, seatSecret, since }` | `POST /v2/sync` and `GET /v2/games/{gameId}/events` |
 | `POST /v3/events` | seat (bearer) | `gameId`, then the append body of the Game's pin | `POST /v2/games/{gameId}/events` |
 | `POST /v3/live/ticket` | seat (bearer) | `gameId` | none (new) |

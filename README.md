@@ -5,10 +5,13 @@ through it. The relay ([chessfax/relay](https://github.com/chessfax/relay)) and 
 this repository; none of them reads another's code.
 
 The protocol itself is [`protocol.md`](protocol.md). Ids in brackets in it, such as [PV42] or [W11],
-are rulings. Each is in chessfax/relay's `docs/decision-log.md` when that log copied it (every PV
-ruling, W1 and W7 to W11, and the Relay's own sections; its header lists them), and always in
-[yarosz/light-chess](https://github.com/yarosz/light-chess)'s `docs/design/decision-log.md`, where
-every ruling before 2026-12-06 was made. Paths such as `src/` or `public/` are chessfax/relay's.
+are rulings, kept in two decision logs. chessfax/relay's `docs/decision-log.md` copied the PV
+rulings, W1 and W7 to W11, and the Relay's own sections from
+[yarosz/light-chess](https://github.com/yarosz/light-chess)'s `docs/design/decision-log.md` on
+2026-12-06 (its header lists what it copied); light-chess's log holds every ruling made before then.
+A later ruling may be in one log only: ChessFax's own, such as PV59, PV68 and PV70, are in
+chessfax/relay's, and the phone's and some protocol rulings, such as PV65, are in light-chess's.
+Paths such as `src/` or `public/` are chessfax/relay's.
 
 | File | What it holds |
 |---|---|

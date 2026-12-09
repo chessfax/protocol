@@ -141,6 +141,8 @@ Every error has one shape:
 | 409 | `note_full` | v3.4: the note already holds 5 open Games. |
 | 409 | `note_overdue` | v3.4: the note holds a token whose result was written more than 30 days ago. |
 | 409 | `move_played` | v3.5: a cancel came too late. The Game's log holds a Move. |
+| 403 | `cancel_not_allowed` | v3.5: White cancelled a rated Game, which only Black may cancel. |
+| 409 | `cancel_too_early` | v3.5: Black cancelled a rated Game before half of White's first Deadline had passed. Adds `opensAt`. |
 | 413 | `body_too_large` | The request body is over 4,096 bytes. |
 | 422 | `illegal_move` | v3.1: the `uci` of a `move` is not a legal Move in the Game's Position (see "v3.1"). |
 | 422 | `wrong_result` | v3.1: a `move`'s `end` or `result`, or a `timeResult`'s `result`, disagrees with the rules. Adds `result`, the Result the rules give, or `null`. |
@@ -2810,11 +2812,11 @@ Each fresh opponent shows as provisional to everyone. Rating only Find an oppone
 depend on meeting one's own Ticket. v3.4 does not prevent it, and caps no gain: this is a known
 weakness, to revisit if it shows up in play.
 
-From v3.5 either player can also cancel a rated Game before White's first Move, at no cost and with no
-History row, after both have seen each other's `rating`. So a player can turn down opponents by rating
-and open a new Ticket. Before v3.5 the only way out was to resign, which counted as a loss only on the
-player's own History, since a Game with no Move is unrated. v3.5 does not limit cancels. This is a
-known weakness too.
+From v3.5 Black can also cancel a rated Game before White's first Move, at no cost and with no History
+row, after both have seen each other's `rating`. Black must first wait half of White's first Deadline
+("Cancelling a Game"), which makes turning down opponents by rating slow, not impossible. Before
+v3.5 the only way out was to resign, which counted as a loss only on the player's own History, since a
+Game with no Move is unrated. v3.5 limits cancels no further. This is a known weakness too.
 
 ### Analytics (v3.4)
 
@@ -2899,6 +2901,18 @@ request carries no `seq`, because the Relay checks the state of the log itself.
 A waiting invite keeps its own cancel, `POST /v3/invites/cancel`. A Game pinned `"1.0"` can't be
 cancelled, and a phone never sends a cancel for one.
 
+A **rated Game** here is a Game whose reads carry `rating`, because both Tickets had a note (v3.4).
+Its cancel has two more rules [PV81, a default the owner may overturn]:
+
+- White can't cancel it. White is to move, and can end the Game by moving or by resigning.
+- Black can cancel it only once half of White's first Deadline has passed. The cancel opens at
+  `opensAt` = `startedAt` + `days` × 43,200,000, half of White's Deadline before any Outage Grace.
+  A cancel at or past `opensAt` passes this rule.
+
+So a player who sees the Opponent's `rating` can't turn the Game down at once, and White can't
+cancel to dodge a Game it would rather not play. A Game without `rating` keeps the first rule. Either
+player may cancel it at any time before the first Move.
+
 The request takes the steps of "Order of checks (v3)". It is not rate-limited, since it needs a seat
 secret. A body `v` of major 3 is accepted, as in every v3 body. In the Game's Durable Object the checks
 run in this order, and the first that fails answers:
@@ -2912,6 +2926,14 @@ run in this order, and the first that fails answers:
 6. `409 time_up` with `deadline` and `side` when the log closed by time, or the side to move is at or
    past its Deadline. An open log then closes by time, as for every append (see "Losing on time").
 7. `409 move_played` when the log holds a `move` entry.
+8. `403 cancel_not_allowed` when the Game is rated and White sent the cancel.
+9. `409 cancel_too_early` with `opensAt` when the Game is rated, Black sent the cancel, and the Relay's
+   time is before `opensAt`.
+
+The two rated checks come last because they are about who may cancel and when. A Game whose log is
+closed, or holds a Move, can't be cancelled by anyone at any time, so `game_closed`, `time_up` and
+`move_played` say more and come first. A retry of a refused cancel after a Move then gets
+`move_played`, the answer that stays true.
 
 Otherwise the Relay cancels the Game and answers `200`. A cancel that arrives at or past White's
 Deadline gets `409 time_up`, also when the phone saved it before the Deadline and sent it late.
@@ -2935,6 +2957,12 @@ because the tombstone holds no pin to mismatch:
 
 ```json
 { "error": { "code": "game_not_found", "message": "…", "cancelled": true } }
+```
+
+A refusal of the rated rules:
+
+```json
+{ "error": { "code": "cancel_too_early", "message": "…", "opensAt": 1797076800000 } }
 ```
 
 In a `POST /v3/sync` batch it is that Game's `ok: false` result. The answer is the same for every
@@ -3044,7 +3072,9 @@ are (`blobs = [event]`, `doubles = [1]`, `indexes = [event]`). A cancelled Game 
 
 - Show "Cancel game" in a Game's Menu to both players while the Game is started, pinned `"2.0"` or
   `"3.0"`, its log is open and holds no Move, the Deadline it shows has not passed, and no Move of the
-  player's waits to send. Show it only when `/health` says `protocol` `"3.5"` or later, comparing the
+  player's waits to send. In a rated Game, show it never to White, and to Black only from `opensAt`,
+  computed from `startedAt` and the Time Control. Before `opensAt`, Black's Menu may show a grey line
+  that says when it opens. Show it only when `/health` says `protocol` `"3.5"` or later, comparing the
   major and the minor as numbers. A Relay older than 3.5 answers the request `404 not_found`, and the
   phone then keeps the Game.
 - Save the cancel before sending it, and send it again until the Relay answers (W9). Keep the slot
@@ -3056,9 +3086,12 @@ are (`blobs = [event]`, `doubles = [1]`, `indexes = [event]`). A cancelled Game 
 - On `409 move_played`, roll the cancel back without a resend, as for a refused entry [PV67]. Then read
   the Game, which brings White's Move, and tell the player that the Game goes on.
 - On `409 game_closed` or `409 time_up`, read the Game, which shows how it ended.
+- On `403 cancel_not_allowed` or `409 cancel_too_early`, drop the cancel and keep the Game. Show the
+  time from `opensAt`, which is the Relay's.
 - On `404 game_not_found` with `cancelled: true` for any other request or read of a started Game, and
   no cancel of its own saved, the Opponent cancelled it. Drop any pending entry without a resend,
   free the slot, keep the Game out of History, and tell the player once that the Game was cancelled.
+  A phone that speaks 3.5 never says "Game deleted" for a Game whose 404 carries `cancelled`.
 - On `cancelled: true` for a Game it still holds as an invite, treat the Game as started and then
   cancelled. For a Contact Invite, move `n` in the same save, as v3.2 says for a Game started through
   `id(n)`.

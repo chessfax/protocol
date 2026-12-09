@@ -422,8 +422,8 @@ function problems(v, md) {
     ["the cancel's row", "| `POST /v3/games/cancel` | seat (bearer) | `gameId` |"],
     ["the cancel's answer", '200 { "cancelled": true, "gameId": "5f0c…" }'],
     ["the sockets' close code", "closes both live sockets with code `4004`"],
-    ["the unrated results", "writes the result `unrated` for each Seat's token"],
-    ["the tombstone's life", `${v.tombstoneDays} days after the cancel, then deleted. A request after that gets \`404 game_not_found\` without \`cancelled\`.`],
+    ["the unrated results", "writes the result `unrated` for each token the Game holds"],
+    ["the tombstone's life", `${v.tombstoneDays} days after the cancel, then deleted. A request before the cancel's \`serverTime\` + ${v.tombstoneDays} × 86,400,000 ms gets \`cancelled: true\`. A request after that gets \`404 game_not_found\` without \`cancelled\`.`],
     ["the tombstone in the Errors table", `adds \`cancelled: true\` for ${v.tombstoneDays} days`],
   ];
   for (const [what, text] of facts) if (!md.includes(text)) out.push(`protocol.md does not state ${what}: ${text}`);

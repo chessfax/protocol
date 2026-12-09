@@ -1,5 +1,5 @@
 {
- "about": "Protocol v3.5's cancelled Game. Every answer comes from a model of one Game's Durable Object in scripts/cancel-vectors.mjs; protocol.md \"v3.5\" is the rule. Times are the Relay's clock in ms. Every Game was created at createdAt and started at startedAt, unless startedAt is null, with a Correspondence Time Control of `days` days and no Outage Grace. A `game` of null is a Game id no Game ever had. A path's {gameId} is the Game's gameId. A step's `as` names the seat secret it carries (seats.white, seats.black, or seats.other, which is neither Seat's). It is the bearer, or in a /v3/sync batch the Game's seatSecret, which the body leaves out. A replay compares `status`, the error's `code` and every other field shown, never `message`. A live ticket's value is not compared. `effects` are what the Relay does besides answering. `liveSockets` closes both live sockets with that code, and `results` writes each token's result to the store of notes. `checks` is the order of a cancel's checks, the first that fails answers. A race's two requests reach the Durable Object at the same time, and it takes them in `order`.",
+ "about": "Protocol v3.5's cancelled Game. Every answer comes from a model of one Game's Durable Object in scripts/cancel-vectors.mjs; protocol.md \"v3.5\" is the rule. Times are the Relay's clock in ms. Every Game was created at createdAt and started at startedAt, unless startedAt is null, with a Correspondence Time Control of `days` days and no Outage Grace. A `game` of null is a Game id no Game ever had. A path's {gameId} is the Game's gameId. A step's `as` names the seat secret it carries (seats.white, seats.black, or seats.other, which is neither Seat's). It is the bearer, or in a /v3/sync batch the Game's seatSecret, which the body leaves out. A replay compares `status`, the error's `code` and every other field shown, never `message`. A live ticket's value is not compared. A Game with `rated` is a rated Game, whose reads carry `rating` because both Tickets had a note. `tokens` are the tokens the Game holds, one for each Ticket that had a note. Black may cancel a rated Game from opensAt = startedAt + days × 43,200,000, and White never may. `effects` are what the Relay does besides answering. `liveSockets` closes both live sockets with that code, and `results` writes each token's result to the store of notes. `checks` is the order of a cancel's checks, the first that fails answers. A race's two requests reach the Durable Object at the same time, and it takes them in `order`.",
  "seats": {
   "white": "qe1BvnB-dv4-BdKtsh16muDohy_us9SFkaGlNjeQuRA",
   "black": "q_3auhIPSsxjvxAMdEMQHd2wNNm9tHfPfFUIaCerDKw",
@@ -48,6 +48,18 @@
    "status": 409,
    "code": "move_played",
    "adds": []
+  },
+  {
+   "status": 403,
+   "code": "cancel_not_allowed",
+   "adds": []
+  },
+  {
+   "status": 409,
+   "code": "cancel_too_early",
+   "adds": [
+    "opensAt"
+   ]
   }
  ],
  "scenarios": [
@@ -1250,13 +1262,14 @@
    ]
   },
   {
-   "name": "a rated Game's cancel writes unrated for both tokens",
-   "gameId": "a1b92a923cd6f47c667aa60c1fdc3a95f7ac402abf497cfbffcd0625018bfe4f",
+   "name": "a rated Game's cancel by Black at exactly opensAt succeeds and writes unrated for both tokens",
+   "gameId": "f49c02cb07e889c6642fde5b43ffb10df7b31a0549104fc934e98527425e3d65",
    "game": {
     "pin": "2.0",
     "days": 3,
     "createdAt": 1797246000000,
     "startedAt": 1797249600000,
+    "rated": true,
     "tokens": {
      "white": "Q8z4W9cF6jpLT1JGcA2bvA",
      "black": "3sponb8SWV8TKwGrRbvMyg"
@@ -1269,7 +1282,7 @@
      "request": "POST /v3/events",
      "body": {
       "v": "2.0",
-      "gameId": "a1b92a923cd6f47c667aa60c1fdc3a95f7ac402abf497cfbffcd0625018bfe4f",
+      "gameId": "f49c02cb07e889c6642fde5b43ffb10df7b31a0549104fc934e98527425e3d65",
       "seq": 1,
       "ply": 0,
       "kind": "contactOffer",
@@ -1290,18 +1303,18 @@
      }
     },
     {
-     "at": 1797256800000,
+     "at": 1797379200000,
      "as": "black",
      "request": "POST /v3/games/cancel",
      "body": {
       "v": "3.5",
-      "gameId": "a1b92a923cd6f47c667aa60c1fdc3a95f7ac402abf497cfbffcd0625018bfe4f"
+      "gameId": "f49c02cb07e889c6642fde5b43ffb10df7b31a0549104fc934e98527425e3d65"
      },
      "expect": {
       "status": 200,
       "body": {
        "cancelled": true,
-       "gameId": "a1b92a923cd6f47c667aa60c1fdc3a95f7ac402abf497cfbffcd0625018bfe4f"
+       "gameId": "f49c02cb07e889c6642fde5b43ffb10df7b31a0549104fc934e98527425e3d65"
       }
      },
      "effects": {
@@ -1321,14 +1334,14 @@
      }
     },
     {
-     "at": 1797260400000,
+     "at": 1797379200001,
      "as": "white",
      "request": "POST /v3/sync",
      "body": {
       "v": "3.5",
       "games": [
        {
-        "gameId": "a1b92a923cd6f47c667aa60c1fdc3a95f7ac402abf497cfbffcd0625018bfe4f",
+        "gameId": "f49c02cb07e889c6642fde5b43ffb10df7b31a0549104fc934e98527425e3d65",
         "since": 0
        }
       ]
@@ -1338,7 +1351,7 @@
       "body": {
        "results": [
         {
-         "gameId": "a1b92a923cd6f47c667aa60c1fdc3a95f7ac402abf497cfbffcd0625018bfe4f",
+         "gameId": "f49c02cb07e889c6642fde5b43ffb10df7b31a0549104fc934e98527425e3d65",
          "ok": false,
          "error": {
           "code": "game_not_found",
@@ -1346,6 +1359,374 @@
          }
         }
        ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "in a rated Game White's cancel gets cancel_not_allowed, before opensAt and after it",
+   "gameId": "407d075c3ad9160fe08fd529f3a7f1b313ca16c03e35d6a649c9583c8b93b3eb",
+   "game": {
+    "pin": "2.0",
+    "days": 3,
+    "createdAt": 1797246000000,
+    "startedAt": 1797249600000,
+    "rated": true,
+    "tokens": {
+     "white": "Q8z4W9cF6jpLT1JGcA2bvA",
+     "black": "3sponb8SWV8TKwGrRbvMyg"
+    }
+   },
+   "steps": [
+    {
+     "at": 1797253200000,
+     "as": "white",
+     "request": "POST /v3/games/cancel",
+     "body": {
+      "v": "3.5",
+      "gameId": "407d075c3ad9160fe08fd529f3a7f1b313ca16c03e35d6a649c9583c8b93b3eb"
+     },
+     "expect": {
+      "status": 403,
+      "error": {
+       "code": "cancel_not_allowed"
+      }
+     }
+    },
+    {
+     "at": 1797256800000,
+     "as": "black",
+     "request": "POST /v3/sync",
+     "body": {
+      "v": "3.5",
+      "games": [
+       {
+        "gameId": "407d075c3ad9160fe08fd529f3a7f1b313ca16c03e35d6a649c9583c8b93b3eb",
+        "since": 0
+       }
+      ]
+     },
+     "expect": {
+      "status": 200,
+      "body": {
+       "results": [
+        {
+         "gameId": "407d075c3ad9160fe08fd529f3a7f1b313ca16c03e35d6a649c9583c8b93b3eb",
+         "ok": true,
+         "game": {
+          "status": "active",
+          "latestSeq": 0,
+          "latestPly": 0,
+          "deadline": 1797508800000,
+          "ended": null
+         }
+        }
+       ]
+      }
+     }
+    },
+    {
+     "at": 1797382800000,
+     "as": "white",
+     "request": "POST /v3/games/cancel",
+     "body": {
+      "v": "3.5",
+      "gameId": "407d075c3ad9160fe08fd529f3a7f1b313ca16c03e35d6a649c9583c8b93b3eb"
+     },
+     "expect": {
+      "status": 403,
+      "error": {
+       "code": "cancel_not_allowed"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "in a rated Game Black's cancel before opensAt gets cancel_too_early with opensAt, also 1 ms before",
+   "gameId": "4dce11fc93fe1c4eaf617a98f56c4323d6271df0b1a643e0c5139405f7388f86",
+   "game": {
+    "pin": "2.0",
+    "days": 3,
+    "createdAt": 1797246000000,
+    "startedAt": 1797249600000,
+    "rated": true,
+    "tokens": {
+     "white": "Q8z4W9cF6jpLT1JGcA2bvA",
+     "black": "3sponb8SWV8TKwGrRbvMyg"
+    }
+   },
+   "steps": [
+    {
+     "at": 1797249600000,
+     "as": "black",
+     "request": "POST /v3/games/cancel",
+     "body": {
+      "v": "3.5",
+      "gameId": "4dce11fc93fe1c4eaf617a98f56c4323d6271df0b1a643e0c5139405f7388f86"
+     },
+     "expect": {
+      "status": 409,
+      "error": {
+       "code": "cancel_too_early",
+       "opensAt": 1797379200000
+      }
+     }
+    },
+    {
+     "at": 1797253200000,
+     "as": "white",
+     "request": "POST /v3/sync",
+     "body": {
+      "v": "3.5",
+      "games": [
+       {
+        "gameId": "4dce11fc93fe1c4eaf617a98f56c4323d6271df0b1a643e0c5139405f7388f86",
+        "since": 0
+       }
+      ]
+     },
+     "expect": {
+      "status": 200,
+      "body": {
+       "results": [
+        {
+         "gameId": "4dce11fc93fe1c4eaf617a98f56c4323d6271df0b1a643e0c5139405f7388f86",
+         "ok": true,
+         "game": {
+          "status": "active",
+          "latestSeq": 0,
+          "latestPly": 0,
+          "deadline": 1797508800000,
+          "ended": null
+         }
+        }
+       ]
+      }
+     }
+    },
+    {
+     "at": 1797379199999,
+     "as": "black",
+     "request": "POST /v3/games/cancel",
+     "body": {
+      "v": "3.5",
+      "gameId": "4dce11fc93fe1c4eaf617a98f56c4323d6271df0b1a643e0c5139405f7388f86"
+     },
+     "expect": {
+      "status": 409,
+      "error": {
+       "code": "cancel_too_early",
+       "opensAt": 1797379200000
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "a Game with one note holds its token but no rating, and White cancels at once",
+   "gameId": "be301c6afa774b7894e42e84a3dc4aafe6e08196714cf8ef0eaa43f19a90df5d",
+   "game": {
+    "pin": "2.0",
+    "days": 3,
+    "createdAt": 1797246000000,
+    "startedAt": 1797249600000,
+    "tokens": {
+     "black": "3sponb8SWV8TKwGrRbvMyg"
+    }
+   },
+   "steps": [
+    {
+     "at": 1797249600000,
+     "as": "white",
+     "request": "POST /v3/games/cancel",
+     "body": {
+      "v": "3.5",
+      "gameId": "be301c6afa774b7894e42e84a3dc4aafe6e08196714cf8ef0eaa43f19a90df5d"
+     },
+     "expect": {
+      "status": 200,
+      "body": {
+       "cancelled": true,
+       "gameId": "be301c6afa774b7894e42e84a3dc4aafe6e08196714cf8ef0eaa43f19a90df5d"
+      }
+     },
+     "effects": {
+      "liveSockets": 4004,
+      "results": [
+       {
+        "seat": "black",
+        "token": "3sponb8SWV8TKwGrRbvMyg",
+        "outcome": "unrated"
+       }
+      ]
+     }
+    },
+    {
+     "at": 1797253200000,
+     "as": "black",
+     "request": "POST /v3/sync",
+     "body": {
+      "v": "3.5",
+      "games": [
+       {
+        "gameId": "be301c6afa774b7894e42e84a3dc4aafe6e08196714cf8ef0eaa43f19a90df5d",
+        "since": 0
+       }
+      ]
+     },
+     "expect": {
+      "status": 200,
+      "body": {
+       "results": [
+        {
+         "gameId": "be301c6afa774b7894e42e84a3dc4aafe6e08196714cf8ef0eaa43f19a90df5d",
+         "ok": false,
+         "error": {
+          "code": "game_not_found",
+          "cancelled": true
+         }
+        }
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "in a rated Game after a Move, both Seats get move_played before the rated checks",
+   "gameId": "a5b0cedd8a20e91d83c40351b32a4e0915057a1e7d2f2340342c69ef2238d5a2",
+   "game": {
+    "pin": "2.0",
+    "days": 3,
+    "createdAt": 1797246000000,
+    "startedAt": 1797249600000,
+    "rated": true,
+    "tokens": {
+     "white": "Q8z4W9cF6jpLT1JGcA2bvA",
+     "black": "3sponb8SWV8TKwGrRbvMyg"
+    }
+   },
+   "steps": [
+    {
+     "at": 1797253200000,
+     "as": "white",
+     "request": "POST /v3/events",
+     "body": {
+      "v": "2.0",
+      "gameId": "a5b0cedd8a20e91d83c40351b32a4e0915057a1e7d2f2340342c69ef2238d5a2",
+      "seq": 1,
+      "ply": 1,
+      "kind": "move",
+      "uci": "e2e4",
+      "hash": "1d280bf6dbcdb7864b15a27d022ddffd9c93d74f003e0b4531a9f5570cdea709"
+     },
+     "expect": {
+      "status": 201,
+      "body": {
+       "entry": {
+        "seq": 1,
+        "ply": 1,
+        "kind": "move",
+        "side": "white",
+        "serverTime": 1797253200000
+       }
+      }
+     }
+    },
+    {
+     "at": 1797256800000,
+     "as": "black",
+     "request": "POST /v3/games/cancel",
+     "body": {
+      "v": "3.5",
+      "gameId": "a5b0cedd8a20e91d83c40351b32a4e0915057a1e7d2f2340342c69ef2238d5a2"
+     },
+     "expect": {
+      "status": 409,
+      "error": {
+       "code": "move_played"
+      }
+     }
+    },
+    {
+     "at": 1797260400000,
+     "as": "white",
+     "request": "POST /v3/games/cancel",
+     "body": {
+      "v": "3.5",
+      "gameId": "a5b0cedd8a20e91d83c40351b32a4e0915057a1e7d2f2340342c69ef2238d5a2"
+     },
+     "expect": {
+      "status": 409,
+      "error": {
+       "code": "move_played"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "in a rated Game at White's Deadline, White's cancel gets time_up before cancel_not_allowed",
+   "gameId": "4fbdf69d02a409da503d88af987e5d0472a26dbea0eacd2f3bf9f93e7b807df2",
+   "game": {
+    "pin": "2.0",
+    "days": 3,
+    "createdAt": 1797246000000,
+    "startedAt": 1797249600000,
+    "rated": true,
+    "tokens": {
+     "white": "Q8z4W9cF6jpLT1JGcA2bvA",
+     "black": "3sponb8SWV8TKwGrRbvMyg"
+    }
+   },
+   "steps": [
+    {
+     "at": 1797508800000,
+     "as": "white",
+     "request": "POST /v3/games/cancel",
+     "body": {
+      "v": "3.5",
+      "gameId": "4fbdf69d02a409da503d88af987e5d0472a26dbea0eacd2f3bf9f93e7b807df2"
+     },
+     "expect": {
+      "status": 409,
+      "error": {
+       "code": "time_up",
+       "deadline": 1797508800000,
+       "side": "white"
+      }
+     },
+     "effects": {
+      "results": [
+       {
+        "seat": "white",
+        "token": "Q8z4W9cF6jpLT1JGcA2bvA",
+        "outcome": "unrated"
+       },
+       {
+        "seat": "black",
+        "token": "3sponb8SWV8TKwGrRbvMyg",
+        "outcome": "unrated"
+       }
+      ]
+     }
+    },
+    {
+     "at": 1797595200000,
+     "as": "white",
+     "request": "POST /v3/games/cancel",
+     "body": {
+      "v": "3.5",
+      "gameId": "4fbdf69d02a409da503d88af987e5d0472a26dbea0eacd2f3bf9f93e7b807df2"
+     },
+     "expect": {
+      "status": 409,
+      "error": {
+       "code": "time_up",
+       "deadline": 1797508800000,
+       "side": "white"
       }
      }
     }

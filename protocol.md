@@ -1,4 +1,4 @@
-# Relay protocol, v1.0, v2.0, v2.1, v3.0, v3.1, v3.2 and v3.4
+# Relay protocol, v1.0, v2.0, v2.1, v3.0, v3.1, v3.2, v3.4 and v3.5
 
 The contract between the Chess Tool and the Relay (ADR 0002). The Relay keeps each Correspondence
 Game's Game Events in order, stamps them with its own time, and passes them between the two Seats.
@@ -19,7 +19,7 @@ the record still shows (v3)" lists what that record still holds. v3.1 adds the r
 entry against the rules before it stores it (see "v3.1"); nothing a client sends changes. v3.2 sets up a Contact
 by a Diffie-Hellman exchange, so a Relay that only passes on what it is sent can't compute the contact secret (see "v3.2"). v3.4 adds a rating for Games from Find an opponent,
 carried by the phone as a note the Relay signs, with no record per player on the Relay (see "v3.4");
-v3.3 is reserved. A Game keeps its pin whichever
+v3.3 is reserved. v3.5 lets either player cancel a Game before its first Move, with no Result (see "v3.5"). A Game keeps its pin whichever
 major a request is sent on. The "Conventions", "Versions", "Errors" and "Endpoints" sections apply
 to all of them. The "v1.0" section is unchanged from the v1.0 spec. The "v2.0" section says what v2.0
 changes and adds, and the "v3.0" section what v3.0 changes.
@@ -113,7 +113,7 @@ Every error has one shape:
 | 401 | `bad_note` | v3.4: a note whose key is not accepted or whose signature does not verify (see "v3.4"). |
 | 403 | `not_your_turn` | The ply parity says the other side moves (or claims, or offers a draw, or answers a rematch). |
 | 404 | `not_found` | No such endpoint, or (v2) no such sealed log day. |
-| 404 | `game_not_found` | No such Game: never created, cancelled, expired or deleted. |
+| 404 | `game_not_found` | No such Game: never created, cancelled, expired or deleted. v3.5: a cancelled Game adds `cancelled: true` for 30 days (see "v3.5"). |
 | 404 | `invite_not_found` | No such Invite Code, or it expired, or it was cancelled. In v2, also no such open Contact Invite. |
 | 404 | `ticket_not_found` | v2: no Ticket for this seat secret, or it expired or was cancelled. |
 | 405 | `method_not_allowed` | The endpoint exists but not with this method. |
@@ -139,6 +139,7 @@ Every error has one shape:
 | 409 | `note_spent` | v3.4: the note was already used, or is held, for another request. |
 | 409 | `note_full` | v3.4: the note already holds 5 open Games. |
 | 409 | `note_overdue` | v3.4: the note holds a token whose result was written more than 30 days ago. |
+| 409 | `move_played` | v3.5: a cancel came too late. The Game's log holds a Move. |
 | 413 | `body_too_large` | The request body is over 4,096 bytes. |
 | 422 | `illegal_move` | v3.1: the `uci` of a `move` is not a legal Move in the Game's Position (see "v3.1"). |
 | 422 | `wrong_result` | v3.1: a `move`'s `end` or `result`, or a `timeResult`'s `result`, disagrees with the rules. Adds `result`, the Result the rules give, or `null`. |
@@ -1887,7 +1888,7 @@ fragment, after `#`, never in the path or the query string. A browser never send
 In v3 two version numbers say different things, and the Relay keeps two separate lists.
 
 - The **request major** is the major in the path: how a request is sent. The Relay serves request
-  majors 1, 2 and 3, and `/health` lists them in `majors`: `[1, 2, 3]`, with `protocol` `"3.0"` (`"3.1"` from v3.1, `"3.2"` from v3.2, `"3.4"` from v3.4).
+  majors 1, 2 and 3, and `/health` lists them in `majors`: `[1, 2, 3]`, with `protocol` `"3.0"` (`"3.1"` from v3.1, `"3.2"` from v3.2, `"3.4"` from v3.4, `"3.5"` from v3.5).
   Retiring a request major removes it from this list ("Retiring a major").
 - The **pin** is a Game's `v`: what the Game is, its entry format and its rules. A Game may be pinned
   `"1.0"`, `"2.0"` or `"3.0"`. A Game pinned `"3.0"` has v2's entries and rules: v3.0 changes only
@@ -2530,6 +2531,7 @@ of notes: what the note that holds the token must take in.
 | The Game closes rated. | `rated`, with the Seat's `score` (2 a win, 1 a draw, 0 a loss), its `conduct` point (0 or 1), and the Opponent's rating and deviation as their note showed at their Ticket. |
 | The Game closes unrated. | `unrated`. |
 | The Ticket ends unpaired: cancelled, expired, or removed with a retired request major. | `unrated`. |
+| The Game is cancelled (v3.5). | `unrated`. |
 
 A Game keeps the token of each Seat whose Ticket had a note, also when the other Ticket had none (the
 Game is then unrated from the start), so every token gets a result. Every Game closes, by its last
@@ -2603,7 +2605,7 @@ fields of a `409 ticket_matched`) carries `rating` when both Tickets had a note:
 
 Each side is what that side's note showed at its Ticket, in the note's units. Every `POST /v3/sync`
 result for the Game carries the same `rating` object in its `game`, for the life of the Game. A Game
-without it is unrated from the start. A Game with it may still close unrated (no Move, not judged).
+without it is unrated from the start. A Game with it may still close unrated (no Move, not judged) or be cancelled (v3.5), which is unrated too.
 
 #### Settling
 
@@ -2850,3 +2852,157 @@ note, a Game, a Seat or a rating.
   note is waiting for an answer, as a lost note: start over with `"new"` on the next Ticket, and tell
   the player their rating starts again.
 - Never send a note on a Contact Invite, an Invite Code, a rematch or a fax-number Game.
+
+## v3.5
+
+v3.5 adds one request. Either player can cancel a Game before White's first Move [PV81]. The Game
+becomes a **cancelled Game**. It has no Result, so neither side wins, loses or draws. It frees the
+slot on both phones, never enters the Public Log, and is never rated.
+
+A player hit the cap of five Games with a Game in which White never moved. The only way to free that
+slot was to resign and take a loss.
+
+Nothing a 3.4 or older client sends or reads changes. There is one new request,
+`POST /v3/games/cancel`, one new refusal, `409 move_played`, and one new field, `cancelled`, inside a
+`404 game_not_found`. There is no new kind, pin or `v` of an append. `/health` says `protocol`
+`"3.5"`. A Relay that serves v3.5 serves every request of v3.4 too. v3.3 stays reserved.
+
+### Cancelling a Game
+
+| Method and path | Auth | Body (besides `v`) | Answers with |
+|---|---|---|---|
+| `POST /v3/games/cancel` | seat (bearer) | `gameId` | `cancelled` and `gameId` |
+
+```
+POST /v3/games/cancel
+Authorization: Bearer qIuq…
+
+{ "v": "3.5", "gameId": "5f0c…" }
+
+200 { "cancelled": true, "gameId": "5f0c…" }
+```
+
+Either Seat may send it, White or Black. The Relay cancels the Game when the Game has started, its
+log is open, and the log holds no `move` entry. White's first stored Move ends that window. Other
+entries do not end it, so a Game whose log holds only a `contactOffer` can still be cancelled. The
+request carries no `seq`, because the Relay checks the state of the log itself.
+
+A waiting invite keeps its own cancel, `POST /v3/invites/cancel`. A Game pinned `"1.0"` can't be
+cancelled, and a phone never sends a cancel for one.
+
+The request takes the steps of "Order of checks (v3)". It is not rate-limited, since it needs a seat
+secret. A body `v` of major 3 is accepted, as in every v3 body. In the Game's Durable Object the checks
+run in this order, and the first that fails answers:
+
+1. `404 game_not_found` when there is no such Game. A cancelled Game adds `cancelled: true` (see "What the Relay
+   keeps (v3.5)").
+2. `401 bad_seat_secret` when the bearer is neither Seat's.
+3. `409 game_not_started` when nobody has redeemed the invite yet.
+4. `409 version_mismatch` with `gameV` when the Game is pinned `"1.0"`.
+5. `409 game_closed` when the log closed by `resign`, `drawAccept` or a `move` with `end: true`.
+6. `409 time_up` with `deadline` and `side` when the log closed by time, or the side to move's Deadline
+   has passed. An open log then closes by time, as for every append (see "Losing on time").
+7. `409 move_played` when the log holds a `move` entry.
+
+Otherwise the Relay cancels the Game and answers `200`.
+
+### What a cancel does
+
+In the one request that cancels the Game, its Durable Object:
+
+- closes both live sockets with code `4004`, as when a Game is deleted;
+- deletes the Game's entries, both Seats' secret hashes, and every `contact` and `contactKey` it holds;
+- keeps only the fact that the Game was cancelled, and when;
+- on a Game with a `rating` (v3.4), writes the result `unrated` for each Seat's token (see "Results");
+- adds no entry and sends nothing to the Public Log.
+
+From then on, every request that names the Game, on every request major, gets `404 game_not_found`
+with `cancelled` inside `error`:
+
+```json
+{ "error": { "code": "game_not_found", "message": "…", "cancelled": true } }
+```
+
+In a `POST /v3/sync` batch it is that Game's `ok: false` result. The answer is the same for every
+caller, so the canceller's own retry gets it too. A client that does not know the field reads an
+ordinary `game_not_found`.
+
+### The race with the first Move
+
+The Game's Durable Object takes one request at a time, so a cancel and White's first Move never both
+succeed. The request it takes first wins.
+
+- If the Move comes first, the Relay stores it, and the cancel gets `409 move_played`. The Game goes on.
+- If the cancel comes first, the Game is cancelled, and the Move gets `404 game_not_found` with
+  `cancelled: true`. The Relay never stores the Move.
+
+The same rule holds for any request against a cancel. When both Seats cancel at once, the second gets
+`404 game_not_found` with `cancelled: true`. When a `resign` and a cancel race before the first Move,
+the second gets `409 game_closed` or the `404`.
+
+### A cancelled Game
+
+- It has no Result. Neither phone shows a win, a loss or a draw.
+- It is never in the Public Log, because it has no Move [PV6].
+- It is never rated. v3.4 already closes a rated Game with no Move unrated ("Which Games are rated").
+  Each Seat's token gets `unrated`, and the phone settles it to free the note's slot.
+- It takes no slot on either phone once the phone learns of the cancel.
+- It is not in a phone's History. The Game never happened.
+- It has no rematch and no Log code.
+
+### What the Relay keeps (v3.5)
+
+| What | Kept |
+|---|---|
+| The fact that the Game was cancelled, and when | 30 days after the cancel, then deleted. A request after that gets `404 game_not_found` without `cancelled`. |
+| On a Game with a `rating`, each Seat's token, sealed | Until its `unrated` result is written to the store of notes, then deleted. |
+
+The Relay keeps nothing else of a cancelled Game. 30 days is the retention of a started Game ("Retention
+(v2)"), so a phone that reads within that time learns that the Game was cancelled, not deleted.
+
+Anyone who holds the Game id can learn that the Game was cancelled, for those 30 days. Only the two
+Seats and the Relay hold it, and a Log Entry carries only its SHA-256, which no cancelled Game has.
+
+### What an old phone sees
+
+A phone that speaks 3.4 or older never sends a cancel. When its Opponent cancels, it reads
+`404 game_not_found` and ignores `cancelled`. Chess 0.7.7 (protocol tag `v3.2.0-rc.2`, every request
+through `/v3/`) then does the following:
+
+- It learns of the cancel at its next read of the Game. When the Game's board is open, the socket
+  closes with `4004` and the phone reads the Game at once. Otherwise the next sync reads it, or the
+  append of its player's first Move gets the `404`.
+- It stops the Game as deleted. The Game's row shows "Game deleted". The Game's Menu shows "This game
+  was deleted. Forget it to free its place.", then Moves, Rename and Forget game.
+- It frees the slot at once, before the player chooses Forget game. A deleted Game takes no slot.
+- It does not put the Game in History, and it sends no notification.
+- A first Move that waited to send is never sent.
+
+So the old phone ends the Game with nothing won or lost and its slot free. It says "deleted" where a
+v3.5 phone says "cancelled". A cancel written as an entry kind that closes the log would do worse: a
+phone refuses a kind it does not know ("Time Control"), so 0.7.7 would stop the Game as "Update Chess"
+and keep its slot until its player chose Forget game.
+
+### Analytics (v3.5)
+
+As v3.4's, with the route name `game_cancel` and the event `game_cancelled`, written as v2's events
+are (`blobs = [event]`, `doubles = [1]`, `indexes = [event]`). A cancelled Game writes no
+`game_ended:<reason>`. Neither names the Game or its Seats.
+
+### What the phone does with this (v3.5)
+
+- Show "Cancel game" in a Game's Menu to both players while the Game is started, pinned `"2.0"` or
+  `"3.0"`, its log is open and holds no Move, and no Move of the player's waits to send. Show it only
+  when `/health` says `protocol` `"3.5"` or later, comparing the major and the minor as numbers. A
+  Relay older than 3.5 answers the request `404 not_found`, and the phone then keeps the Game.
+- Save the cancel before sending it, and send it again until the Relay answers (W9). Keep the slot
+  taken until then.
+- On `200`, or on `404 game_not_found` with or without `cancelled`, the Game is cancelled. Drop it,
+  free the slot, and keep it out of History.
+- On `409 move_played`, roll the cancel back as a refused entry is rolled back [PV67]. Read the Game,
+  which brings White's Move, and tell the player that the Game goes on.
+- On `409 game_closed` or `409 time_up`, read the Game, which shows how it ended.
+- On `404 game_not_found` with `cancelled: true` for any other request or read of a started Game, the
+  Opponent cancelled it. Drop any pending entry without a resend, free the slot, keep the Game out
+  of History, and tell the player once that the Game was cancelled.
+- On a Game with a `rating`, settle each token as v3.4 says.

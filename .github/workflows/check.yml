@@ -21,6 +21,7 @@ jobs:
           node-version: "22"
       - run: node scripts/check.mjs
       - run: node scripts/contact-vectors.mjs --check
+      - run: node scripts/rating-vectors.mjs --check
       - run: node scripts/rules-vectors.mjs
 
   cross-check:

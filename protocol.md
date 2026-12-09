@@ -2783,7 +2783,8 @@ and nothing will. A phone restored from a backup that held a note holds a used n
 One person with two notes can pair them and lose on purpose with one: a note that beats a fresh
 note (1500.00, deviation 350.00) again and again reaches about 1886 after 5 Games and 2100 after 20.
 Each fresh opponent shows as provisional to everyone. Rating only Find an opponent Games makes this
-depend on meeting one's own Ticket. v3.4 does not prevent it.
+depend on meeting one's own Ticket. v3.4 does not prevent it, and caps no gain: this is a known
+weakness, to revisit if it shows up in play.
 
 ### Analytics (v3.4)
 

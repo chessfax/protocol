@@ -1,5 +1,5 @@
 {
- "about": "Protocol v3.5's cancelled Game. Every answer comes from a model of one Game's Durable Object in scripts/cancel-vectors.mjs; protocol.md \"v3.5\" is the rule. Times are the Relay's clock in ms. Every Game was created at createdAt and started at startedAt, unless startedAt is null, with a Correspondence Time Control of `days` days and no Outage Grace. A `game` of null is a Game id no Game ever had. A path's {gameId} is the Game's gameId. A step's `as` names the seat secret it carries (seats.white, seats.black, or seats.other, which is neither Seat's). It is the bearer, or in a /v3/sync batch the Game's seatSecret, which the body leaves out. A replay compares `status`, the error's `code` and every other field shown, never `message`. A live ticket's value is not compared. A Game with `rated` is a rated Game, whose reads carry `rating` because both Tickets had a note. `tokens` are the tokens the Game holds, one for each Ticket that had a note. Black may cancel a rated Game from opensAt = startedAt + days × 43,200,000, and White never may. `effects` are what the Relay does besides answering. `liveSockets` closes both live sockets with that code, and `results` writes each token's result to the store of notes. `checks` is the order of a cancel's checks, the first that fails answers. A race's two requests reach the Durable Object at the same time, and it takes them in `order`.",
+ "about": "Protocol v3.5's cancelled Game. Every answer comes from a model of one Game's Durable Object in scripts/cancel-vectors.mjs; protocol.md \"v3.5\" is the rule. Times are the Relay's clock in ms. Every Game was created at createdAt and started at startedAt, unless startedAt is null, with a Correspondence Time Control of `days` days and no Outage Grace. A `game` of null is a Game id no Game ever had. A path's {gameId} is the Game's gameId. A step's `as` names the seat secret it carries (seats.white, seats.black, or seats.other, which is neither Seat's). It is the bearer, or in a /v3/sync batch the Game's seatSecret, which the body leaves out. A replay compares `status`, the error's `code` and every other field shown, never `message`. A live ticket's value is not compared. A Game with `rated` is a rated Game, whose reads carry `rating` because both Tickets had a note. `tokens` are the tokens the Game holds, one for each Ticket that had a note. Black may cancel a rated Game from opensAt = startedAt + min(86,400,000, days × 43,200,000), and White never may. `effects` are what the Relay does besides answering. `liveSockets` closes both live sockets with that code, and `results` writes each token's result to the store of notes. `checks` is the order of a cancel's checks, the first that fails answers. A race's two requests reach the Durable Object at the same time, and it takes them in `order`.",
  "seats": {
   "white": "qe1BvnB-dv4-BdKtsh16muDohy_us9SFkaGlNjeQuRA",
   "black": "q_3auhIPSsxjvxAMdEMQHd2wNNm9tHfPfFUIaCerDKw",
@@ -1303,7 +1303,7 @@
      }
     },
     {
-     "at": 1797379200000,
+     "at": 1797336000000,
      "as": "black",
      "request": "POST /v3/games/cancel",
      "body": {
@@ -1334,7 +1334,7 @@
      }
     },
     {
-     "at": 1797379200001,
+     "at": 1797336000001,
      "as": "white",
      "request": "POST /v3/sync",
      "body": {
@@ -1427,7 +1427,7 @@
      }
     },
     {
-     "at": 1797382800000,
+     "at": 1797339600000,
      "as": "white",
      "request": "POST /v3/games/cancel",
      "body": {
@@ -1470,7 +1470,7 @@
       "status": 409,
       "error": {
        "code": "cancel_too_early",
-       "opensAt": 1797379200000
+       "opensAt": 1797336000000
       }
      }
     },
@@ -1507,7 +1507,7 @@
      }
     },
     {
-     "at": 1797379199999,
+     "at": 1797335999999,
      "as": "black",
      "request": "POST /v3/games/cancel",
      "body": {
@@ -1518,8 +1518,136 @@
       "status": 409,
       "error": {
        "code": "cancel_too_early",
-       "opensAt": 1797379200000
+       "opensAt": 1797336000000
       }
+     }
+    }
+   ]
+  },
+  {
+   "name": "a rated Game at 1 day per Move opens Black's cancel 12 hours after the start",
+   "gameId": "c82deef3275197a23d343e02f056a4d73ab49f9cc9795ddb8e00826a871a702c",
+   "game": {
+    "pin": "2.0",
+    "days": 1,
+    "createdAt": 1797246000000,
+    "startedAt": 1797249600000,
+    "rated": true,
+    "tokens": {
+     "white": "Q8z4W9cF6jpLT1JGcA2bvA",
+     "black": "3sponb8SWV8TKwGrRbvMyg"
+    }
+   },
+   "steps": [
+    {
+     "at": 1797292799999,
+     "as": "black",
+     "request": "POST /v3/games/cancel",
+     "body": {
+      "v": "3.5",
+      "gameId": "c82deef3275197a23d343e02f056a4d73ab49f9cc9795ddb8e00826a871a702c"
+     },
+     "expect": {
+      "status": 409,
+      "error": {
+       "code": "cancel_too_early",
+       "opensAt": 1797292800000
+      }
+     }
+    },
+    {
+     "at": 1797292800000,
+     "as": "black",
+     "request": "POST /v3/games/cancel",
+     "body": {
+      "v": "3.5",
+      "gameId": "c82deef3275197a23d343e02f056a4d73ab49f9cc9795ddb8e00826a871a702c"
+     },
+     "expect": {
+      "status": 200,
+      "body": {
+       "cancelled": true,
+       "gameId": "c82deef3275197a23d343e02f056a4d73ab49f9cc9795ddb8e00826a871a702c"
+      }
+     },
+     "effects": {
+      "liveSockets": 4004,
+      "results": [
+       {
+        "seat": "white",
+        "token": "Q8z4W9cF6jpLT1JGcA2bvA",
+        "outcome": "unrated"
+       },
+       {
+        "seat": "black",
+        "token": "3sponb8SWV8TKwGrRbvMyg",
+        "outcome": "unrated"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "a rated Game at 7 days per Move opens Black's cancel 24 hours after the start",
+   "gameId": "2fb094faf4154e854e7078561e98448a7f6400dd10f695420d8ae0ca2fdc4935",
+   "game": {
+    "pin": "2.0",
+    "days": 7,
+    "createdAt": 1797246000000,
+    "startedAt": 1797249600000,
+    "rated": true,
+    "tokens": {
+     "white": "Q8z4W9cF6jpLT1JGcA2bvA",
+     "black": "3sponb8SWV8TKwGrRbvMyg"
+    }
+   },
+   "steps": [
+    {
+     "at": 1797335999999,
+     "as": "black",
+     "request": "POST /v3/games/cancel",
+     "body": {
+      "v": "3.5",
+      "gameId": "2fb094faf4154e854e7078561e98448a7f6400dd10f695420d8ae0ca2fdc4935"
+     },
+     "expect": {
+      "status": 409,
+      "error": {
+       "code": "cancel_too_early",
+       "opensAt": 1797336000000
+      }
+     }
+    },
+    {
+     "at": 1797336000000,
+     "as": "black",
+     "request": "POST /v3/games/cancel",
+     "body": {
+      "v": "3.5",
+      "gameId": "2fb094faf4154e854e7078561e98448a7f6400dd10f695420d8ae0ca2fdc4935"
+     },
+     "expect": {
+      "status": 200,
+      "body": {
+       "cancelled": true,
+       "gameId": "2fb094faf4154e854e7078561e98448a7f6400dd10f695420d8ae0ca2fdc4935"
+      }
+     },
+     "effects": {
+      "liveSockets": 4004,
+      "results": [
+       {
+        "seat": "white",
+        "token": "Q8z4W9cF6jpLT1JGcA2bvA",
+        "outcome": "unrated"
+       },
+       {
+        "seat": "black",
+        "token": "3sponb8SWV8TKwGrRbvMyg",
+        "outcome": "unrated"
+       }
+      ]
      }
     }
    ]

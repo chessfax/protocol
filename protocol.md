@@ -142,7 +142,7 @@ Every error has one shape:
 | 409 | `note_overdue` | v3.4: the note holds a token whose result was written more than 30 days ago. |
 | 409 | `move_played` | v3.5: a cancel came too late. The Game's log holds a Move. |
 | 403 | `cancel_not_allowed` | v3.5: White cancelled a rated Game, which only Black may cancel. |
-| 409 | `cancel_too_early` | v3.5: Black cancelled a rated Game before half of White's first Deadline had passed. Adds `opensAt`. |
+| 409 | `cancel_too_early` | v3.5: Black cancelled a rated Game before White had gone the wait without moving. Adds `opensAt`. |
 | 413 | `body_too_large` | The request body is over 4,096 bytes. |
 | 422 | `illegal_move` | v3.1: the `uci` of a `move` is not a legal Move in the Game's Position (see "v3.1"). |
 | 422 | `wrong_result` | v3.1: a `move`'s `end` or `result`, or a `timeResult`'s `result`, disagrees with the rules. Adds `result`, the Result the rules give, or `null`. |
@@ -2814,7 +2814,7 @@ depend on meeting one's own Ticket. v3.4 does not prevent it, and caps no gain: 
 weakness, to revisit if it shows up in play.
 
 From v3.5 Black can also cancel a rated Game before White's first Move, at no cost and with no History
-row, after both have seen each other's `rating`. Black must first wait half of White's first Deadline
+row, after both have seen each other's `rating`. Black must first wait up to 24 hours
 ("Cancelling a Game"), which makes turning down opponents by rating slow, not impossible. Before
 v3.5 the only way out was to resign, which counted as a loss only on the player's own History, since a
 Game with no Move is unrated. v3.5 limits cancels no further. This is a known weakness too.
@@ -2903,15 +2903,19 @@ A waiting invite keeps its own cancel, `POST /v3/invites/cancel`. A Game pinned 
 cancelled, and a phone never sends a cancel for one.
 
 A **rated Game** here is a Game whose reads carry `rating`, because both Tickets had a note (v3.4).
-Its cancel has two more rules [PV81, a default the owner may overturn]:
+Its cancel has two more rules, an owner ruling [PV81]:
 
 - White can't cancel it. White is to move, and can end the Game by moving or by resigning.
-- Black can cancel it only once half of White's first Deadline has passed. The cancel opens at
-  `opensAt` = `startedAt` + `days` × 43,200,000, half of White's Deadline before any Outage Grace.
-  A cancel at or past `opensAt` passes this rule.
+- Black can cancel it only once White has gone `min(24 h, half the first-move time)` without moving,
+  counted from `startedAt`, when White's first-move clock starts. The first-move time is White's time
+  for its first Move before any Outage Grace, `days` × 86,400,000 for a correspondence Time Control.
+  So the cancel opens at `opensAt` = `startedAt` + min(86,400,000, `days` × 43,200,000), 12 hours
+  after the start at 1 day per Move, and 24 hours after it at 3 or 7 days.
+  A cancel at or past `opensAt` passes this rule. A shorter Time Control gets a shorter wait by the
+  same rule.
 
 So a player who sees the Opponent's `rating` can't turn the Game down at once, and White can't
-cancel to dodge a Game it would rather not play. A Game without `rating` keeps the first rule. Either
+cancel to dodge a Game it would rather not play. A Game without `rating` keeps the rule above it, so either
 player may cancel it at any time before the first Move.
 
 The request takes the steps of "Order of checks (v3)". It is not rate-limited, since it needs a seat

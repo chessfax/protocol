@@ -44,7 +44,7 @@ const CHECKS = [
 ];
 
 /** When Black may first cancel a rated Game, half of White's first Deadline after the start. */
-const opensAt = (game) => game.startedAt + game.days * HALF_DAY;
+const opensAt = (game) => game.startedAt + Math.min(DAY, game.days * HALF_DAY);
 
 const refuse = (status, code, extra = {}) => ({ status, error: { code, ...extra } });
 
@@ -64,6 +64,7 @@ class Game {
     this.pin = setup.pin;
     this.tokens = setup.tokens ?? null;
     this.rated = setup.rated ?? false;
+    this.days = setup.days;
     if (setup.startedAt) this.opensAt = opensAt(setup);
     this.s = setup.startedAt ? { kind: "open" } : { kind: "waiting", creator: setup.creator };
   }
@@ -89,7 +90,7 @@ class Game {
 
   deadline() {
     const lastMove = this.entries.findLast((e) => e.kind === "move");
-    return (lastMove?.serverTime ?? STARTED_AT) + DAYS * DAY;
+    return (lastMove?.serverTime ?? STARTED_AT) + this.days * DAY;
   }
 
   /** Ends the Game. A Game with tokens writes each token's result, unrated while it holds no Move. */
@@ -193,10 +194,10 @@ const alarm = (t) => ({ type: "alarm", at: t });
 const token = (seat) => sha(`token ${seat}`).subarray(0, 16).toString("base64url");
 
 /** A Game as the vectors show it. `notes` counts the Tickets that had a note, and two make it rated. */
-function gameSetup({ pin = "2.0", started = true, notes = 0 }) {
+function gameSetup({ pin = "2.0", started = true, notes = 0, days = DAYS }) {
   return {
     pin,
-    days: DAYS,
+    days,
     createdAt: CREATED_AT,
     startedAt: started ? STARTED_AT : null,
     ...(started ? {} : { creator: "white" }),
@@ -265,7 +266,7 @@ function race(name, setup, requests, orders, after) {
 }
 
 const deadline0 = STARTED_AT + DAYS * DAY;
-const opens0 = STARTED_AT + DAYS * HALF_DAY;
+const opens0 = STARTED_AT + Math.min(DAY, DAYS * HALF_DAY);
 
 function build() {
   const scenarios = [
@@ -356,6 +357,14 @@ function build() {
       sync("white", at(1), "ok"),
       cancel("black", opens0 - 1, "cancel_too_early"),
     ]),
+    scenario("a rated Game at 1 day per Move opens Black's cancel 12 hours after the start", { notes: 2, days: 1 }, [
+      cancel("black", STARTED_AT + 12 * HOUR - 1, "cancel_too_early"),
+      cancel("black", STARTED_AT + 12 * HOUR, "ok"),
+    ]),
+    scenario("a rated Game at 7 days per Move opens Black's cancel 24 hours after the start", { notes: 2, days: 7 }, [
+      cancel("black", STARTED_AT + 24 * HOUR - 1, "cancel_too_early"),
+      cancel("black", STARTED_AT + 24 * HOUR, "ok"),
+    ]),
     scenario("a Game with one note holds its token but no rating, and White cancels at once", { notes: 1 }, [
       cancel("white", STARTED_AT, "ok"),
       sync("black", at(1), "game_not_found"),
@@ -411,7 +420,7 @@ function build() {
       "A step's `as` names the seat secret it carries (seats.white, seats.black, or seats.other, which is neither Seat's). It is the bearer, or in a /v3/sync batch the Game's seatSecret, which the body leaves out. " +
       "A replay compares `status`, the error's `code` and every other field shown, never `message`. A live ticket's value is not compared. " +
       "A Game with `rated` is a rated Game, whose reads carry `rating` because both Tickets had a note. `tokens` are the tokens the Game holds, one for each Ticket that had a note. " +
-      "Black may cancel a rated Game from opensAt = startedAt + days × 43,200,000, and White never may. " +
+      "Black may cancel a rated Game from opensAt = startedAt + min(86,400,000, days × 43,200,000), and White never may. " +
       "`effects` are what the Relay does besides answering. `liveSockets` closes both live sockets with that code, and `results` writes each token's result to the store of notes. " +
       "`checks` is the order of a cancel's checks, the first that fails answers. A race's two requests reach the Durable Object at the same time, and it takes them in `order`.",
     seats: SEATS,
@@ -465,7 +474,8 @@ function problems(v, md) {
     ["the tombstone's life", `${v.tombstoneDays} days after the cancel, then deleted. A request before the cancel's \`serverTime\` + ${v.tombstoneDays} × 86,400,000 ms gets \`cancelled: true\`. A request after that gets \`404 game_not_found\` without \`cancelled\`.`],
     ["the tombstone in the Errors table", `adds \`cancelled: true\` for ${v.tombstoneDays} days`],
     ["the rated Game", "A **rated Game** here is a Game whose reads carry `rating`, because both Tickets had a note"],
-    ["when Black's cancel opens", "`opensAt` = `startedAt` + `days` × 43,200,000"],
+    ["when Black's cancel opens", "`opensAt` = `startedAt` + min(86,400,000, `days` × 43,200,000)"],
+    ["the owner's wait", "`min(24 h, half the first-move time)`"],
     ["that a cancel at opensAt passes", "A cancel at or past `opensAt` passes this rule."],
   ];
   for (const [what, text] of facts) if (!md.includes(text)) out.push(`protocol.md does not state ${what}: ${text}`);
@@ -570,6 +580,8 @@ const breaks = [
   ["the vectors' checks in another order", (v) => v.checks.splice(5, 2, v.checks[6], v.checks[5])],
   ["cancel_too_early without opensAt", (v) => delete step(v, "in a rated Game Black's cancel", (x) => x.request === CANCEL).expect.error.opensAt],
   ["opensAt off by one", (v) => (step(v, "in a rated Game Black's cancel", (x) => x.request === CANCEL).expect.error.opensAt += 1)],
+  ["a 7-day Game's wait not capped at 24 hours", (v) => { const x = step(v, "a rated Game at 7 days", (y) => y.at === STARTED_AT + 24 * HOUR); x.expect = { status: 409, error: { code: "cancel_too_early", opensAt: STARTED_AT + 7 * HALF_DAY } }; delete x.effects; }],
+  ["a 1-day Game allowed 1 ms before 12 hours", (v) => { const x = step(v, "a rated Game at 1 day", (y) => y.at === STARTED_AT + 12 * HOUR - 1); x.expect = { status: 200, body: { cancelled: true, gameId: v.scenarios.find((s) => s.name.startsWith("a rated Game at 1 day")).gameId } }; }],
   ["Black allowed 1 ms before opensAt", (v) => wins(v, "in a rated Game Black's cancel", (x) => x.request === CANCEL && x.at === opens0 - 1)],
   ["White allowed in a rated Game", (v) => wins(v, "in a rated Game White's cancel", (x) => x.request === CANCEL && x.at > opens0)],
   ["a Game with one note refused", (v) => {

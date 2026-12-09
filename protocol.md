@@ -25,7 +25,7 @@ major a request is sent on. The "Conventions", "Versions", "Errors" and "Endpoin
 to all of them. The "v1.0" section is unchanged from the v1.0 spec. The "v2.0" section says what v2.0
 changes and adds, and the "v3.0" section what v3.0 changes.
 
-The implementation is `relay/` (a Cloudflare Worker with one SQLite-backed Durable Object per
+The implementation is chessfax/relay (a Cloudflare Worker with one SQLite-backed Durable Object per
 Game, and in v2.0 three singleton Durable Objects: `Heartbeat`, `Matchmaker` and `PublicLog`). The
 Kotlin client implements this document. Decision-log ids are cited in brackets.
 
@@ -222,12 +222,12 @@ keys it doesn't know.
 
 ### `GET /`: the public page
 
-The Relay serves a static page from Workers static assets (`relay/public/`). Its files are served
+The Relay serves a static page from Workers static assets (chessfax/relay `public/`). Its files are served
 without running the Worker (`assets.run_worker_first: ["/health", "/v*"]`), so a file needs no
 Worker request, and over plain HTTP it is served rather than refused: it carries no secret, and the
 page's own requests to `/health` and `/v2/log` still need HTTPS. Every file has the page's
 `Content-Security-Policy`, `X-Frame-Options: DENY` and `Referrer-Policy: no-referrer`
-(`relay/public/_headers`). `/health` and every `/v<n>/` path always run the Worker first, so no file
+(chessfax/relay `public/_headers`). `/health` and every `/v<n>/` path always run the Worker first, so no file
 can shadow the API. Because the files come first, a request with another method to a page file,
 such as a POST to `/` or `/page.js`, gets the platform's `405` with an empty body, not a JSON error.
 The page reads `/health` (for `commit`) and `/v2/log`; from v3, `/v3/log` and the v3 log reads,
@@ -1239,8 +1239,8 @@ the root, leaf first, each in lowercase hex. It has at most ceil(log2(`count`)) 
 day of one entry. From `h`, `i`, `count` and the proof, a reader rebuilds `root` with the algorithm
 of RFC 9162 section 2.1.3.2 (the same check, written as steps), then the Fingerprint, without the
 rest of the day. RFC 6962's rules are used unchanged so that its published test vectors check an
-implementation. The Relay, the page and `scripts/verify-log.mjs` share one implementation,
-`relay/public/merkle.js`.
+implementation. The Relay, the page and chessfax/relay `scripts/verify-log.mjs` share one implementation,
+chessfax/relay `public/merkle.js`.
 
 #### Redaction
 
@@ -1327,7 +1327,7 @@ verifier runs outside a browser [PV25].
 
 #### Verifying
 
-A verifier (`scripts/verify-log.mjs`) needs only `GET /v2/log` and `GET /v2/log/{day}`:
+A verifier (chessfax/relay `scripts/verify-log.mjs`) needs only `GET /v2/log` and `GET /v2/log/{day}`:
 
 1. Read `GET /v2/log`. The days must run from `first` to `latest` with no date missing. For each
    listed day, `sha256hex` of its day record (`day`, `prev`, `count`, `root`) must be its
@@ -1372,7 +1372,7 @@ i, proof    = 0, []
 The empty day after it, `2026-12-06`, has `root` = `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`
 and Fingerprint `225d5a65f673b3953b61bac381ec6caf22f7d8534224897d6e1bc4ac317d446b`. For roots and
 audit paths of more entries, use RFC 6962's published test vectors (the Certificate Transparency
-code carries them; `relay/test/v2/merkle.test.ts` lists the ones the Relay passes).
+code carries them; chessfax/relay `test/v2/merkle.test.ts` lists the ones the Relay passes).
 
 #### Log code [PV39]
 
@@ -1389,7 +1389,7 @@ it changes no protocol version. It is a label, not a secret, and not a backup of
 - Word list: the EFF short word list 1 (eff.org, 2016), unchanged: 1,296 lines `dddd<TAB>word`, LF
   line endings, final LF; word i is line i+1's second field. Its SHA-256 is
   `8f5ca830b8bffb6fe39c9736c024a00a6a6411adb3f83a9be8bfeeb6e067ae69`. The list never changes once a
-  phone ships; English only. The phone ships it as `tool/src/main/assets/logcode/eff_short_wordlist_1.txt`
+  phone ships; English only. The phone ships it as yarosz/light-chess `tool/src/main/assets/logcode/eff_short_wordlist_1.txt`
   and shows no code if the bytes it reads have another SHA-256.
 - Matching (the page): normalise the input (trim, lowercase, any run of whitespace or punctuation is
   one separator), require 3 words in the list, compute `n`, and list every entry whose `game` gives
@@ -1784,7 +1784,7 @@ client with no WebSocket (the Playdate client) and a client behind a forwarder (
 carries requests and their answers, not sockets) poll `POST /v3/sync` and miss nothing but
 presence.
 
-Evidence, 2026-12-06, on a local HTTPS server that serves `relay/public/_headers` unchanged (so the
+Evidence, 2026-12-06, on a local HTTPS server that serves chessfax/relay `public/_headers` unchanged (so the
 page has its `Content-Security-Policy` with `connect-src 'self'`), Chromium 138, Firefox 139 and
 WebKit 18.5 under Playwright 1.53:
 

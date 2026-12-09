@@ -1,4 +1,4 @@
-// The rating note of protocol v3.4 "The note": its bytes, its signature, its ids and its tokens.
+// The rating note of protocol v3.4 "The note": its bytes, its signature and its Game tokens.
 // MIT licence. No imports: it runs on WebCrypto (`crypto.subtle`), in a Worker, a browser or Node 22.
 
 export const VERSION = 1;
@@ -42,20 +42,34 @@ const compare = (a, b) => {
   return 0;
 };
 
-async function sha256(...parts) {
-  return new Uint8Array(await crypto.subtle.digest("SHA-256", concat(...parts)));
-}
-
 /** Days since 1970-01-01 (UTC) of a `YYYY-MM-DD` date, and back. */
 export const dayNumber = (date) => Date.parse(`${date}T00:00:00Z`) / 86400000;
 export const dayDate = (n) => new Date(n * 86400000).toISOString().slice(0, 10);
 
+const RANGES = Object.freeze({ ...LIMITS, kid: [1, 255], games: [0, 4294967295], conduct: [0, 65535] });
+
+/** The first rule [note] breaks, or null. The same rules for a note read and a note about to be signed. */
+function broken(note) {
+  for (const [field, [lo, hi]] of Object.entries(RANGES)) {
+    if (!Number.isInteger(note[field]) || note[field] < lo || note[field] > hi) return `${field} out of range`;
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(note.day) || !Number.isInteger(dayNumber(note.day)) || dayNumber(note.day) > 65535) return "day is not a date";
+  if (!(note.id instanceof Uint8Array) || note.id.length !== 16) return "id is not 16 bytes";
+  if (note.open.length > MAX_OPEN) return "more than 5 open Games";
+  for (const t of note.open) if (!(t instanceof Uint8Array) || t.length !== 16) return "a token is not 16 bytes";
+  return null;
+}
+
 /**
  * The body of [note]: { kid, rating, deviation, volatility, games, conduct, day (YYYY-MM-DD),
  * id (16 bytes), open (0 to 5 tokens of 16 bytes) }. Tokens are written in ascending byte order.
+ * Throws on a note that decode would refuse.
  */
 export function encodeBody(note) {
+  const why = broken(note);
+  if (why) throw new Error(`not a note: ${why}`);
   const open = [...note.open].sort(compare);
+  for (let i = 1; i < open.length; i++) if (compare(open[i - 1], open[i]) === 0) throw new Error("not a note: the same token twice");
   const body = new Uint8Array(HEAD + 16 * open.length);
   const view = new DataView(body.buffer);
   view.setUint8(0, VERSION);
@@ -100,9 +114,8 @@ export function decode(text) {
     id: body.slice(22, 38),
     open: Array.from({ length: n }, (_, i) => body.slice(HEAD + 16 * i, HEAD + 16 * (i + 1))),
   };
-  for (const [field, [lo, hi]] of Object.entries(LIMITS)) {
-    if (note[field] < lo || note[field] > hi) return { error: `${field} out of range` };
-  }
+  const why = broken(note);
+  if (why) return { error: why };
   for (let i = 1; i < n; i++) if (compare(note.open[i - 1], note.open[i]) >= 0) return { error: "open tokens not in ascending order" };
   return { body, signature: raw.slice(raw.length - SIG), note };
 }
@@ -120,21 +133,19 @@ export async function verify(decoded, publicKey) {
   return crypto.subtle.verify("Ed25519", key, decoded.signature, signedBytes(decoded.body));
 }
 
-/** The token of the Game a Ticket opened with [seatHash] (32 bytes, the SHA-256 of its seat secret). */
-export async function token(seatHash) {
-  return (await sha256(ascii(`${DOMAIN}/open`), seatHash)).slice(0, 16);
+async function hmac(key, ...parts) {
+  const k = await crypto.subtle.importKey("raw", key, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return new Uint8Array(await crypto.subtle.sign("HMAC", k, concat(...parts)));
 }
 
 /**
- * The id of the note a request issues. [use] is "match", "cancel", "settle" or "renew"; [seatHash]
- * is the Ticket's or the Seat's (none for "renew"); [previous] is the presented note's id, or null
- * for a first note ("note": "new" on a Ticket).
+ * The token of the Game a Ticket opens: HMAC-SHA256 under the Relay's token key [key] of the label,
+ * the Ticket's seat hash (32 bytes) and the moment it was opened ([openedAt], milliseconds, 8 bytes
+ * big-endian), first 16 bytes. Only the Relay computes it; a Ticket opened again with the same seat
+ * secret gets another token.
  */
-export async function nextId(previous, use, seatHash) {
-  const tail = use === "renew" ? [] : [seatHash];
-  if (previous === null) return (await sha256(ascii(`${DOMAIN}/new`), ...tail)).slice(0, 16);
-  return (await sha256(ascii(`${DOMAIN}/id`), previous, ascii(use), ...tail)).slice(0, 16);
+export async function token(key, seatHash, openedAt) {
+  const at = new Uint8Array(8);
+  new DataView(at.buffer).setBigUint64(0, BigInt(openedAt));
+  return (await hmac(key, ascii(`${DOMAIN}/open`), seatHash, at)).slice(0, 16);
 }
-
-/** What the spent list stores for a note: the SHA-256 of its id, never the id. */
-export const spentTag = (id) => sha256(id);

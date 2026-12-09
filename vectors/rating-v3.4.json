@@ -1,5 +1,5 @@
 {
- "about": "Protocol v3.4's rating note. Every byte here comes from rating/note.js and rating/glicko2.js through scripts/rating-vectors.mjs; protocol.md \"v3.4\" is the rule. Units: rating and deviation in hundredths of a point, volatility in millionths. Seats are labels; seatHash is the SHA-256 of the SHA-256 of 'seat <label>', standing for the SHA-256 of a seat secret.",
+ "about": "Protocol v3.4's rating note. Every value comes from rating/note.js and rating/glicko2.js through scripts/rating-vectors.mjs; protocol.md \"v3.4\" is the rule. Units: rating and deviation in hundredths of a point, volatility in millionths. A seat label X stands for a seat secret whose SHA-256 is seatHash = SHA-256(SHA-256('seat X')). In scenarios a Ticket is opened at noon UTC of its day, the model draws ids from a counter where a Relay draws them at random, so a replay compares every field of an answer's note but id and checks its signature under the scenario's keys, and a retry's answer is the earlier answer byte for byte.",
  "domain": "chessfax-note-3.4",
  "keys": [
   {
@@ -18,69 +18,39 @@
   "seed": "a18d1c73931d5996d07a67d1c73f75a5efb63617e3794d52288810a1bc19b0f3",
   "publicKey": "_bCJs6D-QZyIfjEUikZOlZS5OTFsCYNNyQX298fjZi8"
  },
- "seats": {
-  "A": {
-   "seatHash": "5efff3f3a6b52d3843fb2d2f69c917fabc3aa6e3e3240f4798d3bf9066033ee3",
-   "token": "3b067fea490c4bf4aa0ff01e9e7761ce"
-  },
-  "B": {
-   "seatHash": "571287bcbe9ccc2805220cdeecf8afe6d2b31d5a91bf2f8955760f20ec793949",
-   "token": "4882ae92e309ce781ccc61dfac194ba9"
-  },
-  "C": {
-   "seatHash": "865e60ad87661b2c2b9e7e26d18a3f354f74d1e7911f5e52bb6f0e4cac3925b1",
-   "token": "d924c3dfefbf969fc601882c0a8162db"
-  },
-  "D": {
-   "seatHash": "ddc021e026d36021301b38ed797d343ef8c1782f73e530b3f2cdcd59ea05106e",
-   "token": "f70ace132b9eea88dbaabbb60665c529"
-  },
-  "E": {
-   "seatHash": "e320b71e09ee875210cfcb4321e6705b287394b9dcc5a2ca05de3c0ca0139140",
-   "token": "744f94fd481e6ffc0b58244f0a7a0d86"
-  }
- },
- "ids": [
+ "tokenKey": "ea9b4a39470bb150220cd8e7cd958691c62cab99adbe17e0c53c9759e54b28e8",
+ "tokens": [
   {
-   "use": "match",
-   "previous": null,
    "seat": "A",
    "seatHash": "5efff3f3a6b52d3843fb2d2f69c917fabc3aa6e3e3240f4798d3bf9066033ee3",
-   "id": "cf5832e9891577fec099236270c9c45d"
+   "openedAt": 1797000000000,
+   "token": "f58b8969657cc23f3f92302fbff292b0"
   },
   {
-   "use": "match",
-   "previous": "11111111111111111111111111111111",
    "seat": "B",
    "seatHash": "571287bcbe9ccc2805220cdeecf8afe6d2b31d5a91bf2f8955760f20ec793949",
-   "id": "6844353acecf4ed117e15730f44c9f25"
+   "openedAt": 1797000000001,
+   "token": "aebb5b21c6315f14535c6e8cade1d617"
   },
   {
-   "use": "cancel",
-   "previous": "11111111111111111111111111111111",
-   "seat": "B",
-   "seatHash": "571287bcbe9ccc2805220cdeecf8afe6d2b31d5a91bf2f8955760f20ec793949",
-   "id": "18a7bdc0bfe4e57362b64d655f762571"
+   "seat": "C",
+   "seatHash": "865e60ad87661b2c2b9e7e26d18a3f354f74d1e7911f5e52bb6f0e4cac3925b1",
+   "openedAt": 1797000000002,
+   "token": "c0025e2e52684f50a38cc04e7e66f1e5"
   },
   {
-   "use": "settle",
-   "previous": "11111111111111111111111111111111",
-   "seat": "B",
-   "seatHash": "571287bcbe9ccc2805220cdeecf8afe6d2b31d5a91bf2f8955760f20ec793949",
-   "id": "be08e0a00cbc0b31e9afcc981d6de935"
+   "seat": "D",
+   "seatHash": "ddc021e026d36021301b38ed797d343ef8c1782f73e530b3f2cdcd59ea05106e",
+   "openedAt": 1797000000003,
+   "token": "410adee1d2d0f3357d07e9aa723dcf03"
   },
   {
-   "use": "renew",
-   "previous": "11111111111111111111111111111111",
-   "seat": null,
-   "seatHash": null,
-   "id": "48525125f241bd1f3ed88e436c776dc1"
+   "seat": "E",
+   "seatHash": "e320b71e09ee875210cfcb4321e6705b287394b9dcc5a2ca05de3c0ca0139140",
+   "openedAt": 1797000000004,
+   "token": "36189002aa82756a99cc0336641e2c10"
   }
  ],
- "spentTag": {
-  "id": "11111111111111111111111111111111",
-  "tag": "b8f12ea8c9a95d4b4641b03d9fa5a71ad30b44ed6cd4bf793bbe1a5801b986d4"
- },
  "valid": [
   {
    "name": "no open Game",
@@ -97,8 +67,7 @@
    },
    "body": "010100027a07000071680000ea6000000001000051451111111111111111111111111111111100",
    "signed": "63686573736661782d6e6f74652d332e3400010100027a07000071680000ea6000000001000051451111111111111111111111111111111100",
-   "text": "AQEAAnoHAABxaAAA6mAAAAABAABRRREREREREREREREREREREREAalBBghGeBgiT_0Kaeh8JZkmdoGCfdIR-0sVf69-I1WrgEhNPy7SJfRqxbkL-ZG0rF18RI2S0kn8OaX0wrYb1Dg",
-   "verifiesWith": 1
+   "text": "AQEAAnoHAABxaAAA6mAAAAABAABRRREREREREREREREREREREREAalBBghGeBgiT_0Kaeh8JZkmdoGCfdIR-0sVf69-I1WrgEhNPy7SJfRqxbkL-ZG0rF18RI2S0kn8OaX0wrYb1Dg"
   },
   {
    "name": "five open Games, written in ascending order",
@@ -112,17 +81,16 @@
     "day": "2026-12-18",
     "id": "11111111111111111111111111111111",
     "open": [
-     "3b067fea490c4bf4aa0ff01e9e7761ce",
-     "4882ae92e309ce781ccc61dfac194ba9",
-     "d924c3dfefbf969fc601882c0a8162db",
-     "f70ace132b9eea88dbaabbb60665c529",
-     "744f94fd481e6ffc0b58244f0a7a0d86"
+     "f58b8969657cc23f3f92302fbff292b0",
+     "aebb5b21c6315f14535c6e8cade1d617",
+     "c0025e2e52684f50a38cc04e7e66f1e5",
+     "410adee1d2d0f3357d07e9aa723dcf03",
+     "36189002aa82756a99cc0336641e2c10"
     ]
    },
-   "body": "010100027a07000071680000ea60000000010000514511111111111111111111111111111111053b067fea490c4bf4aa0ff01e9e7761ce4882ae92e309ce781ccc61dfac194ba9744f94fd481e6ffc0b58244f0a7a0d86d924c3dfefbf969fc601882c0a8162dbf70ace132b9eea88dbaabbb60665c529",
-   "signed": "63686573736661782d6e6f74652d332e3400010100027a07000071680000ea60000000010000514511111111111111111111111111111111053b067fea490c4bf4aa0ff01e9e7761ce4882ae92e309ce781ccc61dfac194ba9744f94fd481e6ffc0b58244f0a7a0d86d924c3dfefbf969fc601882c0a8162dbf70ace132b9eea88dbaabbb60665c529",
-   "text": "AQEAAnoHAABxaAAA6mAAAAABAABRRREREREREREREREREREREREFOwZ_6kkMS_SqD_AenndhzkiCrpLjCc54HMxh36wZS6l0T5T9SB5v_AtYJE8Keg2G2STD3--_lp_GAYgsCoFi2_cKzhMrnuqI26q7tgZlxSlD6G76_Lp2AJP78pXggxXRjJlAzKPoX_Bmgv-4jTzl6GR4wDRNIWDkTdmcfIr2DGvfyilmXsi7I163kgrj_DoC",
-   "verifiesWith": 1
+   "body": "010100027a07000071680000ea600000000100005145111111111111111111111111111111110536189002aa82756a99cc0336641e2c10410adee1d2d0f3357d07e9aa723dcf03aebb5b21c6315f14535c6e8cade1d617c0025e2e52684f50a38cc04e7e66f1e5f58b8969657cc23f3f92302fbff292b0",
+   "signed": "63686573736661782d6e6f74652d332e3400010100027a07000071680000ea600000000100005145111111111111111111111111111111110536189002aa82756a99cc0336641e2c10410adee1d2d0f3357d07e9aa723dcf03aebb5b21c6315f14535c6e8cade1d617c0025e2e52684f50a38cc04e7e66f1e5f58b8969657cc23f3f92302fbff292b0",
+   "text": "AQEAAnoHAABxaAAA6mAAAAABAABRRREREREREREREREREREREREFNhiQAqqCdWqZzAM2ZB4sEEEK3uHS0PM1fQfpqnI9zwOuu1shxjFfFFNcboyt4dYXwAJeLlJoT1CjjMBOfmbx5fWLiWllfMI_P5IwL7_ykrB__XSW_k6vsENOt9a2Nfy0Md_dPeJnrlFtEGmLDYueuj5Lq7q1pBfUcc3xC4cMbn3EHz0EoH7_S1EoQhHE9C8G"
   },
   {
    "name": "the edges of every range",
@@ -139,8 +107,7 @@
    },
    "body": "010100061a8000000bb8000186a0ffffffffffff4fe61111111111111111111111111111111100",
    "signed": "63686573736661782d6e6f74652d332e3400010100061a8000000bb8000186a0ffffffffffff4fe61111111111111111111111111111111100",
-   "text": "AQEABhqAAAALuAABhqD_______9P5hEREREREREREREREREREREA1wDNgj-u126yfDPyWY9ig8ukbvp6e2f6sxws_Sg3U9aJHKuGqaxLc8F55PWMw4b6RhpygSoxEAMwlRRrYzToCw",
-   "verifiesWith": 1
+   "text": "AQEABhqAAAALuAABhqD_______9P5hEREREREREREREREREREREA1wDNgj-u126yfDPyWY9ig8ukbvp6e2f6sxws_Sg3U9aJHKuGqaxLc8F55PWMw4b6RhpygSoxEAMwlRRrYzToCw"
   },
   {
    "name": "signed by key 2",
@@ -157,8 +124,7 @@
    },
    "body": "010200027a07000071680000ea6000000001000051451111111111111111111111111111111100",
    "signed": "63686573736661782d6e6f74652d332e3400010200027a07000071680000ea6000000001000051451111111111111111111111111111111100",
-   "text": "AQIAAnoHAABxaAAA6mAAAAABAABRRREREREREREREREREREREREAAn7ftyi9jt2HT8rRlgQjs3aPswQyF6NWXNKbNBIjYPjksKEwGpVWkJlqHA6mcfKqVizn0y4gFJqFMyNMWkZVBw",
-   "verifiesWith": 2
+   "text": "AQIAAnoHAABxaAAA6mAAAAABAABRRREREREREREREREREREREREAAn7ftyi9jt2HT8rRlgQjs3aPswQyF6NWXNKbNBIjYPjksKEwGpVWkJlqHA6mcfKqVizn0y4gFJqFMyNMWkZVBw"
   }
  ],
  "refused": [
@@ -193,6 +159,11 @@
    "relay": "bad_request"
   },
   {
+   "name": "kid 0",
+   "text": "AQAAAnoHAABxaAAA6mAAAAABAABRRREREREREREREREREREREREAYePm3fU7YccMHZeXP8GeVg7sZSUmf7fmUZjfUveuhxKsnNeKUGlFOhwW2vu0kMnMx9KIF2EnIkNBTEfrAioWDA",
+   "relay": "bad_request"
+  },
+  {
    "name": "rating above 4000",
    "text": "AQEABhqBAABxaAAA6mAAAAABAABRRREREREREREREREREREREREAJ2wWOssnaJBIMLBDgrvjdWWrbRuY1zjWtjfa3CKXJg5xilphP1cdok5mGUjKQKxqOExYJf1wm-kJe-95f2dFAg",
    "relay": "bad_request"
@@ -214,17 +185,17 @@
   },
   {
    "name": "six open Games",
-   "text": "AQEAAnoHAABxaAAA6mAAAAABAABRRREREREREREREREREREREREGOwZ_6kkMS_SqD_AenndhzkiCrpLjCc54HMxh36wZS6l0T5T9SB5v_AtYJE8Keg2G2STD3--_lp_GAYgsCoFi2_cKzhMrnuqI26q7tgZlxSn_____________________5IA-0H4yg8e0aYmwxJD6b1YAJSRG0kPjK6nO7QfL_0z1o2l0ytLPUzfN9v640YpztfxsiCrauynTlVIbFZPWDg",
+   "text": "AQEAAnoHAABxaAAA6mAAAAABAABRRREREREREREREREREREREREGNhiQAqqCdWqZzAM2ZB4sEEEK3uHS0PM1fQfpqnI9zwOuu1shxjFfFFNcboyt4dYXwAJeLlJoT1CjjMBOfmbx5fWLiWllfMI_P5IwL7_ykrD_____________________wcBDUf0mRNpeChp1R5t3MxalirMPDtBjUVECPeG1R3Qu4VsWWfofKmVrhvIbxZP6iRfNY0bFGqTvQgDa-_98Cw",
    "relay": "bad_request"
   },
   {
    "name": "open tokens out of order",
-   "text": "AQEAAnoHAABxaAAA6mAAAAABAABRRRERERERERERERERERERERECSIKukuMJzngczGHfrBlLqTsGf-pJDEv0qg_wHp53Yc6-uee8XYimsm8sRwqs5GwJvyzhkQ8G_Qkv16_ORFIt4HV6Od-TqJkfmJG85BVvBYDr6j9tALvRT6O_KyXr7TcN",
+   "text": "AQEAAnoHAABxaAAA6mAAAAABAABRRREREREREREREREREREREREC9YuJaWV8wj8_kjAvv_KSsK67WyHGMV8UU1xujK3h1hfLjesJ3u8dRysRjw4b-BsbrGVJnyFX61DxUq8JuxQDV9GskhFo_ZGCNKNMlYG_J9_s_RZfiAkZseTmQFZhXGYN",
    "relay": "bad_request"
   },
   {
    "name": "the same token twice",
-   "text": "AQEAAnoHAABxaAAA6mAAAAABAABRRRERERERERERERERERERERECOwZ_6kkMS_SqD_AenndhzjsGf-pJDEv0qg_wHp53Yc5ZI8FTLhDRe8C5J-k8sKpj7ne0b9Gq0X7hbNkFyua40KUO3LoE7zGiwtpYclcPaCXxHdXa5CqHUbTrLyu-i_cP",
+   "text": "AQEAAnoHAABxaAAA6mAAAAABAABRRRERERERERERERERERERERECrrtbIcYxXxRTXG6MreHWF667WyHGMV8UU1xujK3h1hf27LakBDu7haJJxh1Qw6ZAmyjldbkBSLtSivwDhfAQzAm4DTaF8xXmuD0eQH8cHUwj1m0Eb_DQsnueBZeCfB4A",
    "relay": "bad_request"
   },
   {
@@ -244,7 +215,7 @@
   },
   {
    "name": "too short to hold a signature",
-   "text": "AQEAAnoHAABxaAAA6mAAAAABAABRRREREREREREREREREREREREAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+   "text": "AQEAAnoHAABxaAAA6mAAAAABAABRRREREREREREREREREREREREAalBBghGeBgiT_0Kaeh8JZkmdoGCf",
    "relay": "bad_request"
   }
  ],
@@ -1345,335 +1316,1142 @@
      "volatility": 60013
     }
    }
-  ],
-  "forfeits": [
-   {
-    "player": "new",
-    "before": {
-     "rating": 150000,
-     "deviation": 35000,
-     "volatility": 60000
-    },
-    "after": {
-     "rating": 102221,
-     "deviation": 30299,
-     "volatility": 60005
-    }
-   },
-   {
-    "player": "established",
-    "before": {
-     "rating": 182345,
-     "deviation": 6012,
-     "volatility": 59990
-    },
-    "after": {
-     "rating": 180427,
-     "deviation": 6071,
-     "volatility": 60000
-    }
-   },
-   {
-    "player": "provisional",
-    "before": {
-     "rating": 131000,
-     "deviation": 18000,
-     "volatility": 60100
-    },
-    "after": {
-     "rating": 115463,
-     "deviation": 17278,
-     "volatility": 60108
-    }
-   },
-   {
-    "player": "at the top",
-    "before": {
-     "rating": 399990,
-     "deviation": 3000,
-     "volatility": 60000
-    },
-    "after": {
-     "rating": 399466,
-     "deviation": 3172,
-     "volatility": 60010
-    }
-   },
-   {
-    "player": "at the bottom",
-    "before": {
-     "rating": 10010,
-     "deviation": 5000,
-     "volatility": 60000
-    },
-    "after": {
-     "rating": 10000,
-     "deviation": 5054,
-     "volatility": 60000
-    }
-   }
   ]
  },
- "life": [
+ "scenarios": [
   {
-   "request": "match",
-   "seat": "A",
-   "presented": "new",
-   "day": "2026-12-14",
-   "name": "after Ticket A",
-   "fields": {
-    "kid": 1,
-    "rating": 150000,
-    "deviation": 35000,
-    "volatility": 60000,
-    "games": 0,
-    "conduct": 0,
-    "day": "2026-12-14",
-    "id": "cf5832e9891577fec099236270c9c45d",
-    "open": [
-     "3b067fea490c4bf4aa0ff01e9e7761ce"
-    ]
-   },
-   "body": "0101000249f0000088b80000ea600000000000005141cf5832e9891577fec099236270c9c45d013b067fea490c4bf4aa0ff01e9e7761ce",
-   "signed": "63686573736661782d6e6f74652d332e34000101000249f0000088b80000ea600000000000005141cf5832e9891577fec099236270c9c45d013b067fea490c4bf4aa0ff01e9e7761ce",
-   "text": "AQEAAknwAACIuAAA6mAAAAAAAABRQc9YMumJFXf-wJkjYnDJxF0BOwZ_6kkMS_SqD_AenndhzuPms060ku7AP3b9NZJIZoirVhVOOOnSi0V14bvscxMRfna7_pjjPlVTYQ39SKO8TzeT4Mk_lRBDjAzi90JPXAw"
+   "name": "one note across three overlapping Games, a cancelled Ticket and a renewal under a new key",
+   "steps": [
+    {
+     "request": "match",
+     "day": "2026-12-14",
+     "label": "n1",
+     "body": {
+      "note": "new",
+      "seat": "A",
+      "seatHash": "5efff3f3a6b52d3843fb2d2f69c917fabc3aa6e3e3240f4798d3bf9066033ee3"
+     },
+     "expect": {
+      "status": "waiting",
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQeHmWdI31965FUw0IlhmCo8BTUwJ6aEkrGvsfBydSrhlHEEd4HOFazPa2acvTR50TeAwriUep36Wh1H3uIM3KU4kG7TBpLkW-DH4uE0_CdhVrPRrl_hrS7SFRjb_Dcr3cg4",
+      "token": "TUwJ6aEkrGvsfBydSrhlHA",
+      "fields": {
+       "kid": 1,
+       "rating": 150000,
+       "deviation": 35000,
+       "volatility": 60000,
+       "games": 0,
+       "conduct": 0,
+       "day": "2026-12-14",
+       "id": "e1e659d237d7deb9154c342258660a8f",
+       "open": [
+        "4d4c09e9a124ac6bec7c1c9d4ab8651c"
+       ]
+      }
+     }
+    },
+    {
+     "request": "match",
+     "day": "2026-12-14",
+     "label": "n2",
+     "body": {
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQeHmWdI31965FUw0IlhmCo8BTUwJ6aEkrGvsfBydSrhlHEEd4HOFazPa2acvTR50TeAwriUep36Wh1H3uIM3KU4kG7TBpLkW-DH4uE0_CdhVrPRrl_hrS7SFRjb_Dcr3cg4",
+      "seat": "B",
+      "seatHash": "571287bcbe9ccc2805220cdeecf8afe6d2b31d5a91bf2f8955760f20ec793949"
+     },
+     "expect": {
+      "status": "waiting",
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQZju0EFEPrguZQ9_5MK_KQICTUwJ6aEkrGvsfBydSrhlHFxy2uBYWgJxhn-fAURMYqeezUNsUmYdMEzIQ3kvnBJdu4tmCcDbIaMtKhRobzOWoXiWGzI2g8Y9fuOZ8dzLEaPcikW3EZhM3m2nbJXJRv8J",
+      "token": "XHLa4FhaAnGGf58BRExipw",
+      "fields": {
+       "kid": 1,
+       "rating": 150000,
+       "deviation": 35000,
+       "volatility": 60000,
+       "games": 0,
+       "conduct": 0,
+       "day": "2026-12-14",
+       "id": "98eed041443eb82e650f7fe4c2bf2902",
+       "open": [
+        "4d4c09e9a124ac6bec7c1c9d4ab8651c",
+        "5c72dae0585a0271867f9f01444c62a7"
+       ]
+      }
+     }
+    },
+    {
+     "request": "match",
+     "day": "2026-12-15",
+     "label": "n3",
+     "body": {
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQZju0EFEPrguZQ9_5MK_KQICTUwJ6aEkrGvsfBydSrhlHFxy2uBYWgJxhn-fAURMYqeezUNsUmYdMEzIQ3kvnBJdu4tmCcDbIaMtKhRobzOWoXiWGzI2g8Y9fuOZ8dzLEaPcikW3EZhM3m2nbJXJRv8J",
+      "seat": "C",
+      "seatHash": "865e60ad87661b2c2b9e7e26d18a3f354f74d1e7911f5e52bb6f0e4cac3925b1"
+     },
+     "expect": {
+      "status": "waiting",
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQtdpTiMX4nd0dF9fOHJx-wsDTUwJ6aEkrGvsfBydSrhlHFxy2uBYWgJxhn-fAURMYqeFdR5LrMOjnI2TeeAd4NjdEDYjdfM3hGhzrGl1UA-eq75fZ6DdOPCwNv2sXjU0qYnQ6tSz8RKOxk801obW_SNsFynLN6ErjQm0XzfhKvs1Aw",
+      "token": "hXUeS6zDo5yNk3ngHeDY3Q",
+      "fields": {
+       "kid": 1,
+       "rating": 150000,
+       "deviation": 35000,
+       "volatility": 60000,
+       "games": 0,
+       "conduct": 0,
+       "day": "2026-12-15",
+       "id": "d7694e2317e27774745f5f387271fb0b",
+       "open": [
+        "4d4c09e9a124ac6bec7c1c9d4ab8651c",
+        "5c72dae0585a0271867f9f01444c62a7",
+        "85751e4bacc3a39c8d9379e01de0d8dd"
+       ]
+      }
+     }
+    },
+    {
+     "end": "B",
+     "day": "2026-12-18",
+     "result": {
+      "outcome": "rated",
+      "score": 2,
+      "conduct": 0,
+      "opponent": {
+       "rating": 150000,
+       "deviation": 35000
+      }
+     }
+    },
+    {
+     "request": "settle",
+     "day": "2026-12-18",
+     "label": "n4",
+     "body": {
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQtdpTiMX4nd0dF9fOHJx-wsDTUwJ6aEkrGvsfBydSrhlHFxy2uBYWgJxhn-fAURMYqeFdR5LrMOjnI2TeeAd4NjdEDYjdfM3hGhzrGl1UA-eq75fZ6DdOPCwNv2sXjU0qYnQ6tSz8RKOxk801obW_SNsFynLN6ErjQm0XzfhKvs1Aw",
+      "token": "XHLa4FhaAnGGf58BRExipw"
+     },
+     "expect": {
+      "note": "AQEAAolXAABxaAAA6mAAAAABAABRRXeQ5yc-6r2BFaAqcTVfXloCTUwJ6aEkrGvsfBydSrhlHIV1Hkusw6OcjZN54B3g2N0vhY655USbR7NjktZwdHTcluuf1luLm1e5ApReO6SMNqsWPTxNdyuRPjdNso9QVnp96dAZ_CuMyx8-Z66qw14O",
+      "outcome": "rated",
+      "score": 2,
+      "conduct": 0,
+      "fields": {
+       "kid": 1,
+       "rating": 166231,
+       "deviation": 29032,
+       "volatility": 60000,
+       "games": 1,
+       "conduct": 0,
+       "day": "2026-12-18",
+       "id": "7790e7273eeabd8115a02a71355f5e5a",
+       "open": [
+        "4d4c09e9a124ac6bec7c1c9d4ab8651c",
+        "85751e4bacc3a39c8d9379e01de0d8dd"
+       ]
+      }
+     }
+    },
+    {
+     "end": "C",
+     "day": "2026-12-20",
+     "result": {
+      "outcome": "rated",
+      "score": 0,
+      "conduct": 1,
+      "opponent": {
+       "rating": 141000,
+       "deviation": 12000
+      }
+     }
+    },
+    {
+     "request": "settle",
+     "day": "2026-12-20",
+     "label": "n5",
+     "body": {
+      "note": "AQEAAolXAABxaAAA6mAAAAABAABRRXeQ5yc-6r2BFaAqcTVfXloCTUwJ6aEkrGvsfBydSrhlHIV1Hkusw6OcjZN54B3g2N0vhY655USbR7NjktZwdHTcluuf1luLm1e5ApReO6SMNqsWPTxNdyuRPjdNso9QVnp96dAZ_CuMyx8-Z66qw14O",
+      "token": "hXUeS6zDo5yNk3ngHeDY3Q"
+     },
+     "expect": {
+      "note": "AQEAAiRrAABf_gAA6mIAAAACAAFRRwHEUsw38IAIV155icAVxJMBTUwJ6aEkrGvsfBydSrhlHJOUmaZeNTFh6MVtn7JSwj1AimqxWeDiXpsI4VqBxxK09DZynZfIVz7i1XzLqgLTcS_drVgnWpb_pbLhoAZ9Xgg",
+      "outcome": "rated",
+      "score": 0,
+      "conduct": 1,
+      "fields": {
+       "kid": 1,
+       "rating": 140395,
+       "deviation": 24574,
+       "volatility": 60002,
+       "games": 2,
+       "conduct": 1,
+       "day": "2026-12-20",
+       "id": "01c452cc37f08008575e7989c015c493",
+       "open": [
+        "4d4c09e9a124ac6bec7c1c9d4ab8651c"
+       ]
+      }
+     }
+    },
+    {
+     "end": "A",
+     "day": "2026-12-29",
+     "result": {
+      "outcome": "rated",
+      "score": 1,
+      "conduct": 0,
+      "opponent": {
+       "rating": 162000,
+       "deviation": 8000
+      }
+     }
+    },
+    {
+     "request": "settle",
+     "day": "2026-12-29",
+     "label": "n6",
+     "body": {
+      "note": "AQEAAiRrAABf_gAA6mIAAAACAAFRRwHEUsw38IAIV155icAVxJMBTUwJ6aEkrGvsfBydSrhlHJOUmaZeNTFh6MVtn7JSwj1AimqxWeDiXpsI4VqBxxK09DZynZfIVz7i1XzLqgLTcS_drVgnWpb_pbLhoAZ9Xgg",
+      "token": "TUwJ6aEkrGvsfBydSrhlHA"
+     },
+     "expect": {
+      "note": "AQEAAj8OAABTLwAA6mEAAAADAAFRULbLAYqEEokeBGniGph7UEQAMYDSdygJK_NacEIMZQYCSvj-xZ7vaVfuf1OYy_e16FD4BTU3fLk8J7lgQWhEtBbOM5ja0XbcVT1CmfBN2PWOAw",
+      "outcome": "rated",
+      "score": 1,
+      "conduct": 0,
+      "fields": {
+       "kid": 1,
+       "rating": 147214,
+       "deviation": 21295,
+       "volatility": 60001,
+       "games": 3,
+       "conduct": 1,
+       "day": "2026-12-29",
+       "id": "b6cb018a8412891e0469e21a987b5044",
+       "open": []
+      }
+     }
+    },
+    {
+     "request": "match",
+     "day": "2027-01-02",
+     "label": "n7",
+     "body": {
+      "note": "AQEAAj8OAABTLwAA6mEAAAADAAFRULbLAYqEEokeBGniGph7UEQAMYDSdygJK_NacEIMZQYCSvj-xZ7vaVfuf1OYy_e16FD4BTU3fLk8J7lgQWhEtBbOM5ja0XbcVT1CmfBN2PWOAw",
+      "seat": "D",
+      "seatHash": "ddc021e026d36021301b38ed797d343ef8c1782f73e530b3f2cdcd59ea05106e"
+     },
+     "expect": {
+      "status": "waiting",
+      "note": "AQEAAj8OAABTLwAA6mEAAAADAAFRVDUOt42WbvqdEev4b3jYmUsBhL6H5Au-Zzx8_TzEPUH4VqSkgy382kLJIPfdDILZE7Os5xBMjczGZckUlgnIXm5ww-ixnVstNI18qWVIFXiT6kopR7-f2aBREvsqybGNhwA",
+      "token": "hL6H5Au-Zzx8_TzEPUH4Vg",
+      "fields": {
+       "kid": 1,
+       "rating": 147214,
+       "deviation": 21295,
+       "volatility": 60001,
+       "games": 3,
+       "conduct": 1,
+       "day": "2027-01-02",
+       "id": "350eb78d966efa9d11ebf86f78d8994b",
+       "open": [
+        "84be87e40bbe673c7cfd3cc43d41f856"
+       ]
+      }
+     }
+    },
+    {
+     "end": "D",
+     "day": "2027-01-02",
+     "result": {
+      "outcome": "unrated"
+     }
+    },
+    {
+     "request": "settle",
+     "day": "2027-01-02",
+     "label": "n8",
+     "body": {
+      "note": "AQEAAj8OAABTLwAA6mEAAAADAAFRVDUOt42WbvqdEev4b3jYmUsBhL6H5Au-Zzx8_TzEPUH4VqSkgy382kLJIPfdDILZE7Os5xBMjczGZckUlgnIXm5ww-ixnVstNI18qWVIFXiT6kopR7-f2aBREvsqybGNhwA",
+      "token": "hL6H5Au-Zzx8_TzEPUH4Vg"
+     },
+     "expect": {
+      "note": "AQEAAj8OAABTLwAA6mEAAAADAAFRVMDDeMwZbqlfkg7C949wQuIAG6ovMDyQfZ0gCvoj0RhRaZSenLIjz51kJbQwjIJcBNAWZpv3QhblssAgNW4O35WGIinRVqYCGaWOQTiAGdxcDw",
+      "outcome": "unrated",
+      "fields": {
+       "kid": 1,
+       "rating": 147214,
+       "deviation": 21295,
+       "volatility": 60001,
+       "games": 3,
+       "conduct": 1,
+       "day": "2027-01-02",
+       "id": "c0c378cc196ea95f920ec2f78f7042e2",
+       "open": []
+      }
+     }
+    },
+    {
+     "rotate": 2
+    },
+    {
+     "request": "renew",
+     "day": "2027-03-20",
+     "label": "n9",
+     "body": {
+      "note": "AQEAAj8OAABTLwAA6mEAAAADAAFRVMDDeMwZbqlfkg7C949wQuIAG6ovMDyQfZ0gCvoj0RhRaZSenLIjz51kJbQwjIJcBNAWZpv3QhblssAgNW4O35WGIinRVqYCGaWOQTiAGdxcDw"
+     },
+     "expect": {
+      "note": "AQIAAj8OAABTLwAA6mEAAAADAAFRoUWRQdHjxaDpjgujh9NHFegAueYh3jUIN_0wJ3mq40LsJi6hD6QSKgQvc9PN9utDt3TFVlUPDQ9RBWizx9NfhuH8-65MrfmQsSjpZL0rgqm-Cg",
+      "fields": {
+       "kid": 2,
+       "rating": 147214,
+       "deviation": 21295,
+       "volatility": 60001,
+       "games": 3,
+       "conduct": 1,
+       "day": "2027-03-20",
+       "id": "459141d1e3c5a0e98e0ba387d34715e8",
+       "open": []
+      }
+     }
+    }
+   ]
   },
   {
-   "request": "match",
-   "seat": "B",
-   "presented": "AQEAAknwAACIuAAA6mAAAAAAAABRQc9YMumJFXf-wJkjYnDJxF0BOwZ_6kkMS_SqD_AenndhzuPms060ku7AP3b9NZJIZoirVhVOOOnSi0V14bvscxMRfna7_pjjPlVTYQ39SKO8TzeT4Mk_lRBDjAzi90JPXAw",
-   "name": "after match B",
-   "fields": {
-    "kid": 1,
-    "rating": 150000,
-    "deviation": 35000,
-    "volatility": 60000,
-    "games": 0,
-    "conduct": 0,
-    "day": "2026-12-14",
-    "id": "69639aa2f1870a33f8d7012a2c8a4d72",
-    "open": [
-     "3b067fea490c4bf4aa0ff01e9e7761ce",
-     "4882ae92e309ce781ccc61dfac194ba9"
-    ]
-   },
-   "body": "0101000249f0000088b80000ea60000000000000514169639aa2f1870a33f8d7012a2c8a4d72023b067fea490c4bf4aa0ff01e9e7761ce4882ae92e309ce781ccc61dfac194ba9",
-   "signed": "63686573736661782d6e6f74652d332e34000101000249f0000088b80000ea60000000000000514169639aa2f1870a33f8d7012a2c8a4d72023b067fea490c4bf4aa0ff01e9e7761ce4882ae92e309ce781ccc61dfac194ba9",
-   "text": "AQEAAknwAACIuAAA6mAAAAAAAABRQWljmqLxhwoz-NcBKiyKTXICOwZ_6kkMS_SqD_AenndhzkiCrpLjCc54HMxh36wZS6mKbZ3QDXMwexCudMhbUIC9Zj6UoDn_2HfNnAUWhYRaHgq32fAe8AtVI7i3-LcZuf2FyNNcuRg6MFWtBaSW7IgC"
+   "name": "a retry gets the stored answer, after a rotation and after the note's expiry",
+   "steps": [
+    {
+     "request": "match",
+     "day": "2026-12-14",
+     "label": "n1",
+     "body": {
+      "note": "new",
+      "seat": "A",
+      "seatHash": "5efff3f3a6b52d3843fb2d2f69c917fabc3aa6e3e3240f4798d3bf9066033ee3"
+     },
+     "expect": {
+      "status": "waiting",
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQeHmWdI31965FUw0IlhmCo8BTUwJ6aEkrGvsfBydSrhlHEEd4HOFazPa2acvTR50TeAwriUep36Wh1H3uIM3KU4kG7TBpLkW-DH4uE0_CdhVrPRrl_hrS7SFRjb_Dcr3cg4",
+      "token": "TUwJ6aEkrGvsfBydSrhlHA",
+      "fields": {
+       "kid": 1,
+       "rating": 150000,
+       "deviation": 35000,
+       "volatility": 60000,
+       "games": 0,
+       "conduct": 0,
+       "day": "2026-12-14",
+       "id": "e1e659d237d7deb9154c342258660a8f",
+       "open": [
+        "4d4c09e9a124ac6bec7c1c9d4ab8651c"
+       ]
+      }
+     }
+    },
+    {
+     "end": "A",
+     "day": "2026-12-20",
+     "result": {
+      "outcome": "rated",
+      "score": 2,
+      "conduct": 0,
+      "opponent": {
+       "rating": 150000,
+       "deviation": 35000
+      }
+     }
+    },
+    {
+     "request": "settle",
+     "day": "2026-12-20",
+     "label": "lost",
+     "body": {
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQeHmWdI31965FUw0IlhmCo8BTUwJ6aEkrGvsfBydSrhlHEEd4HOFazPa2acvTR50TeAwriUep36Wh1H3uIM3KU4kG7TBpLkW-DH4uE0_CdhVrPRrl_hrS7SFRjb_Dcr3cg4",
+      "token": "TUwJ6aEkrGvsfBydSrhlHA"
+     },
+     "expect": {
+      "note": "AQEAAolXAABxaAAA6mAAAAABAABRR5ju0EFEPrguZQ9_5MK_KQIAAWU8GWcWU4x27Fd2iU2ceC6vEdXNmRaeMOyUFqzxh42RWcwUwLTdFEhlYlbJmsFQJ-CEHeaWYrmx1ZZCvnDTCg",
+      "outcome": "rated",
+      "score": 2,
+      "conduct": 0,
+      "fields": {
+       "kid": 1,
+       "rating": 166231,
+       "deviation": 29032,
+       "volatility": 60000,
+       "games": 1,
+       "conduct": 0,
+       "day": "2026-12-20",
+       "id": "98eed041443eb82e650f7fe4c2bf2902",
+       "open": []
+      }
+     }
+    },
+    {
+     "rotate": 2
+    },
+    {
+     "request": "settle",
+     "day": "2027-07-01",
+     "body": {
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQeHmWdI31965FUw0IlhmCo8BTUwJ6aEkrGvsfBydSrhlHEEd4HOFazPa2acvTR50TeAwriUep36Wh1H3uIM3KU4kG7TBpLkW-DH4uE0_CdhVrPRrl_hrS7SFRjb_Dcr3cg4",
+      "token": "TUwJ6aEkrGvsfBydSrhlHA"
+     },
+     "expect": {
+      "note": "AQEAAolXAABxaAAA6mAAAAABAABRR5ju0EFEPrguZQ9_5MK_KQIAAWU8GWcWU4x27Fd2iU2ceC6vEdXNmRaeMOyUFqzxh42RWcwUwLTdFEhlYlbJmsFQJ-CEHeaWYrmx1ZZCvnDTCg",
+      "outcome": "rated",
+      "score": 2,
+      "conduct": 0,
+      "fields": {
+       "kid": 1,
+       "rating": 166231,
+       "deviation": 29032,
+       "volatility": 60000,
+       "games": 1,
+       "conduct": 0,
+       "day": "2026-12-20",
+       "id": "98eed041443eb82e650f7fe4c2bf2902",
+       "open": []
+      }
+     }
+    },
+    {
+     "request": "renew",
+     "day": "2027-07-01",
+     "body": {
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQeHmWdI31965FUw0IlhmCo8BTUwJ6aEkrGvsfBydSrhlHEEd4HOFazPa2acvTR50TeAwriUep36Wh1H3uIM3KU4kG7TBpLkW-DH4uE0_CdhVrPRrl_hrS7SFRjb_Dcr3cg4"
+     },
+     "expect": {
+      "status": 409,
+      "code": "note_spent"
+     }
+    },
+    {
+     "request": "renew",
+     "day": "2026-12-21",
+     "body": {
+      "note": "AQEAAolXAABxaAAA6mAAAAABAABRR5ju0EFEPrguZQ9_5MK_KQIAAWU8GWcWU4x27Fd2iU2ceC6vEdXNmRaeMOyUFqzxh42RWcwUwLTdFEhlYlbJmsFQJ-CEHeaWYrmx1ZZCvnDTCg"
+     },
+     "expect": {
+      "note": "AQIAAolXAABxaAAA6mAAAAABAABRSNdpTiMX4nd0dF9fOHJx-wsABLWeaWU50tZ_ZwPp8RsZkHh98cJMNxcCDnEyVspaMI9vYsXS6Z4CNU-9wKbqgq885p7vnNymGO98pYrcRocECw",
+      "fields": {
+       "kid": 2,
+       "rating": 166231,
+       "deviation": 29032,
+       "volatility": 60000,
+       "games": 1,
+       "conduct": 0,
+       "day": "2026-12-21",
+       "id": "d7694e2317e27774745f5f387271fb0b",
+       "open": []
+      }
+     }
+    }
+   ]
   },
   {
-   "request": "match",
-   "seat": "C",
-   "presented": "AQEAAknwAACIuAAA6mAAAAAAAABRQWljmqLxhwoz-NcBKiyKTXICOwZ_6kkMS_SqD_AenndhzkiCrpLjCc54HMxh36wZS6mKbZ3QDXMwexCudMhbUIC9Zj6UoDn_2HfNnAUWhYRaHgq32fAe8AtVI7i3-LcZuf2FyNNcuRg6MFWtBaSW7IgC",
-   "name": "after match C",
-   "fields": {
-    "kid": 1,
-    "rating": 150000,
-    "deviation": 35000,
-    "volatility": 60000,
-    "games": 0,
-    "conduct": 0,
-    "day": "2026-12-15",
-    "id": "b03b411a6db5667a0a6064d29d4d8bd0",
-    "open": [
-     "3b067fea490c4bf4aa0ff01e9e7761ce",
-     "4882ae92e309ce781ccc61dfac194ba9",
-     "d924c3dfefbf969fc601882c0a8162db"
-    ]
-   },
-   "body": "0101000249f0000088b80000ea600000000000005142b03b411a6db5667a0a6064d29d4d8bd0033b067fea490c4bf4aa0ff01e9e7761ce4882ae92e309ce781ccc61dfac194ba9d924c3dfefbf969fc601882c0a8162db",
-   "signed": "63686573736661782d6e6f74652d332e34000101000249f0000088b80000ea600000000000005142b03b411a6db5667a0a6064d29d4d8bd0033b067fea490c4bf4aa0ff01e9e7761ce4882ae92e309ce781ccc61dfac194ba9d924c3dfefbf969fc601882c0a8162db",
-   "text": "AQEAAknwAACIuAAA6mAAAAAAAABRQrA7QRpttWZ6CmBk0p1Ni9ADOwZ_6kkMS_SqD_AenndhzkiCrpLjCc54HMxh36wZS6nZJMPf77-Wn8YBiCwKgWLbFH3yj9Qx1rCJR0r1356hVGeP0TTJbmCQin4RQnpmRRWGKXQbyX9N9dm6rbNNkNL6Q1TQJIO31gKfBWMh_MYcAw"
+   "name": "an older note is spent; a note expires at day + 180",
+   "steps": [
+    {
+     "request": "match",
+     "day": "2026-12-14",
+     "label": "n1",
+     "body": {
+      "note": "new",
+      "seat": "A",
+      "seatHash": "5efff3f3a6b52d3843fb2d2f69c917fabc3aa6e3e3240f4798d3bf9066033ee3"
+     },
+     "expect": {
+      "status": "waiting",
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQeHmWdI31965FUw0IlhmCo8BTUwJ6aEkrGvsfBydSrhlHEEd4HOFazPa2acvTR50TeAwriUep36Wh1H3uIM3KU4kG7TBpLkW-DH4uE0_CdhVrPRrl_hrS7SFRjb_Dcr3cg4",
+      "token": "TUwJ6aEkrGvsfBydSrhlHA",
+      "fields": {
+       "kid": 1,
+       "rating": 150000,
+       "deviation": 35000,
+       "volatility": 60000,
+       "games": 0,
+       "conduct": 0,
+       "day": "2026-12-14",
+       "id": "e1e659d237d7deb9154c342258660a8f",
+       "open": [
+        "4d4c09e9a124ac6bec7c1c9d4ab8651c"
+       ]
+      }
+     }
+    },
+    {
+     "end": "A",
+     "day": "2026-12-14",
+     "result": {
+      "outcome": "unrated"
+     }
+    },
+    {
+     "request": "settle",
+     "day": "2026-12-14",
+     "label": "n2",
+     "body": {
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQeHmWdI31965FUw0IlhmCo8BTUwJ6aEkrGvsfBydSrhlHEEd4HOFazPa2acvTR50TeAwriUep36Wh1H3uIM3KU4kG7TBpLkW-DH4uE0_CdhVrPRrl_hrS7SFRjb_Dcr3cg4",
+      "token": "TUwJ6aEkrGvsfBydSrhlHA"
+     },
+     "expect": {
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQZju0EFEPrguZQ9_5MK_KQIAQ8W1Q0l89EfpLB7M86850UIWofiF0PqAhBFOYpH7ltu38aSu8fJQd_FyMEim6RNzwyk6-uqn3lpWyWnQZpYGBw",
+      "outcome": "unrated",
+      "fields": {
+       "kid": 1,
+       "rating": 150000,
+       "deviation": 35000,
+       "volatility": 60000,
+       "games": 0,
+       "conduct": 0,
+       "day": "2026-12-14",
+       "id": "98eed041443eb82e650f7fe4c2bf2902",
+       "open": []
+      }
+     }
+    },
+    {
+     "request": "renew",
+     "day": "2026-12-15",
+     "body": {
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQeHmWdI31965FUw0IlhmCo8BTUwJ6aEkrGvsfBydSrhlHEEd4HOFazPa2acvTR50TeAwriUep36Wh1H3uIM3KU4kG7TBpLkW-DH4uE0_CdhVrPRrl_hrS7SFRjb_Dcr3cg4"
+     },
+     "expect": {
+      "status": 409,
+      "code": "note_spent"
+     }
+    },
+    {
+     "request": "renew",
+     "day": "2027-06-12",
+     "label": "n3",
+     "body": {
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQZju0EFEPrguZQ9_5MK_KQIAQ8W1Q0l89EfpLB7M86850UIWofiF0PqAhBFOYpH7ltu38aSu8fJQd_FyMEim6RNzwyk6-uqn3lpWyWnQZpYGBw"
+     },
+     "expect": {
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABR9ddpTiMX4nd0dF9fOHJx-wsAkOlBiC7CWr3W1mWtKjGwNCuoilJyY2MzhhE86Y_xEyWSCzjvlx0ikWj2pynOBFy2PXGZfZzTtDdNJwrt5JClAA",
+      "fields": {
+       "kid": 1,
+       "rating": 150000,
+       "deviation": 35000,
+       "volatility": 60000,
+       "games": 0,
+       "conduct": 0,
+       "day": "2027-06-12",
+       "id": "d7694e2317e27774745f5f387271fb0b",
+       "open": []
+      }
+     }
+    },
+    {
+     "request": "renew",
+     "day": "2027-12-10",
+     "body": {
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABR9ddpTiMX4nd0dF9fOHJx-wsAkOlBiC7CWr3W1mWtKjGwNCuoilJyY2MzhhE86Y_xEyWSCzjvlx0ikWj2pynOBFy2PXGZfZzTtDdNJwrt5JClAA"
+     },
+     "expect": {
+      "status": 409,
+      "code": "note_expired"
+     }
+    },
+    {
+     "request": "renew",
+     "day": "2027-12-09",
+     "body": {
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABR9ddpTiMX4nd0dF9fOHJx-wsAkOlBiC7CWr3W1mWtKjGwNCuoilJyY2MzhhE86Y_xEyWSCzjvlx0ikWj2pynOBFy2PXGZfZzTtDdNJwrt5JClAA"
+     },
+     "expect": {
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABSqXeQ5yc-6r2BFaAqcTVfXloAr-ABSFDA07kOgQomXEb_HqEb7VUXLMe9jiMa7Kc-RtSsuE5pfBkj3hT8oBL2L63E1-p6keDjUd6eMYzD5zP7DA",
+      "fields": {
+       "kid": 1,
+       "rating": 150000,
+       "deviation": 35000,
+       "volatility": 60000,
+       "games": 0,
+       "conduct": 0,
+       "day": "2027-12-09",
+       "id": "7790e7273eeabd8115a02a71355f5e5a",
+       "open": []
+      }
+     }
+    }
+   ]
   },
   {
-   "request": "settle",
-   "seat": "B",
-   "presented": "AQEAAknwAACIuAAA6mAAAAAAAABRQrA7QRpttWZ6CmBk0p1Ni9ADOwZ_6kkMS_SqD_AenndhzkiCrpLjCc54HMxh36wZS6nZJMPf77-Wn8YBiCwKgWLbFH3yj9Qx1rCJR0r1356hVGeP0TTJbmCQin4RQnpmRRWGKXQbyX9N9dm6rbNNkNL6Q1TQJIO31gKfBWMh_MYcAw",
-   "opponent": {
-    "rating": 150000,
-    "deviation": 35000,
-    "score": 2,
-    "outcome": "rated"
-   },
-   "name": "after settle B",
-   "fields": {
-    "kid": 1,
-    "rating": 166231,
-    "deviation": 29032,
-    "volatility": 60000,
-    "games": 1,
-    "conduct": 0,
-    "day": "2026-12-18",
-    "id": "e7b51a0b90b361bdf50d13dbb592cc73",
-    "open": [
-     "3b067fea490c4bf4aa0ff01e9e7761ce",
-     "d924c3dfefbf969fc601882c0a8162db"
-    ]
-   },
-   "body": "010100028957000071680000ea600000000100005145e7b51a0b90b361bdf50d13dbb592cc73023b067fea490c4bf4aa0ff01e9e7761ced924c3dfefbf969fc601882c0a8162db",
-   "signed": "63686573736661782d6e6f74652d332e3400010100028957000071680000ea600000000100005145e7b51a0b90b361bdf50d13dbb592cc73023b067fea490c4bf4aa0ff01e9e7761ced924c3dfefbf969fc601882c0a8162db",
-   "text": "AQEAAolXAABxaAAA6mAAAAABAABRRee1GguQs2G99Q0T27WSzHMCOwZ_6kkMS_SqD_Aenndhztkkw9_vv5afxgGILAqBYtsgS25T3EKLiu-YwoXsyAGbl-Umy13HM2umPLkfRHXxhKGFxte3gPyPsVgyZjWpLY5Jr1-3aB5NJvC7JpLsccML"
+   "name": "five open Games, then note_full; the settle refusals",
+   "steps": [
+    {
+     "request": "match",
+     "day": "2026-12-14",
+     "label": "n1",
+     "body": {
+      "note": "new",
+      "seat": "A",
+      "seatHash": "5efff3f3a6b52d3843fb2d2f69c917fabc3aa6e3e3240f4798d3bf9066033ee3"
+     },
+     "expect": {
+      "status": "waiting",
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQeHmWdI31965FUw0IlhmCo8BTUwJ6aEkrGvsfBydSrhlHEEd4HOFazPa2acvTR50TeAwriUep36Wh1H3uIM3KU4kG7TBpLkW-DH4uE0_CdhVrPRrl_hrS7SFRjb_Dcr3cg4",
+      "token": "TUwJ6aEkrGvsfBydSrhlHA",
+      "fields": {
+       "kid": 1,
+       "rating": 150000,
+       "deviation": 35000,
+       "volatility": 60000,
+       "games": 0,
+       "conduct": 0,
+       "day": "2026-12-14",
+       "id": "e1e659d237d7deb9154c342258660a8f",
+       "open": [
+        "4d4c09e9a124ac6bec7c1c9d4ab8651c"
+       ]
+      }
+     }
+    },
+    {
+     "request": "match",
+     "day": "2026-12-14",
+     "label": "n2",
+     "body": {
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQeHmWdI31965FUw0IlhmCo8BTUwJ6aEkrGvsfBydSrhlHEEd4HOFazPa2acvTR50TeAwriUep36Wh1H3uIM3KU4kG7TBpLkW-DH4uE0_CdhVrPRrl_hrS7SFRjb_Dcr3cg4",
+      "seat": "B",
+      "seatHash": "571287bcbe9ccc2805220cdeecf8afe6d2b31d5a91bf2f8955760f20ec793949"
+     },
+     "expect": {
+      "status": "waiting",
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQZju0EFEPrguZQ9_5MK_KQICTUwJ6aEkrGvsfBydSrhlHFxy2uBYWgJxhn-fAURMYqeezUNsUmYdMEzIQ3kvnBJdu4tmCcDbIaMtKhRobzOWoXiWGzI2g8Y9fuOZ8dzLEaPcikW3EZhM3m2nbJXJRv8J",
+      "token": "XHLa4FhaAnGGf58BRExipw",
+      "fields": {
+       "kid": 1,
+       "rating": 150000,
+       "deviation": 35000,
+       "volatility": 60000,
+       "games": 0,
+       "conduct": 0,
+       "day": "2026-12-14",
+       "id": "98eed041443eb82e650f7fe4c2bf2902",
+       "open": [
+        "4d4c09e9a124ac6bec7c1c9d4ab8651c",
+        "5c72dae0585a0271867f9f01444c62a7"
+       ]
+      }
+     }
+    },
+    {
+     "request": "match",
+     "day": "2026-12-14",
+     "label": "n3",
+     "body": {
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQZju0EFEPrguZQ9_5MK_KQICTUwJ6aEkrGvsfBydSrhlHFxy2uBYWgJxhn-fAURMYqeezUNsUmYdMEzIQ3kvnBJdu4tmCcDbIaMtKhRobzOWoXiWGzI2g8Y9fuOZ8dzLEaPcikW3EZhM3m2nbJXJRv8J",
+      "seat": "C",
+      "seatHash": "865e60ad87661b2c2b9e7e26d18a3f354f74d1e7911f5e52bb6f0e4cac3925b1"
+     },
+     "expect": {
+      "status": "waiting",
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQddpTiMX4nd0dF9fOHJx-wsDGjLm4_yrrow4jnGsPTqQQ01MCemhJKxr7HwcnUq4ZRxcctrgWFoCcYZ_nwFETGKnkXgAdhopIZMNUGG9hHlwcOvSqdDmJE6b5ZIEQTfBLOiZhAx-Ie4z3vrK91UrSUtMLizblNSfysZINoCObMwiDQ",
+      "token": "GjLm4_yrrow4jnGsPTqQQw",
+      "fields": {
+       "kid": 1,
+       "rating": 150000,
+       "deviation": 35000,
+       "volatility": 60000,
+       "games": 0,
+       "conduct": 0,
+       "day": "2026-12-14",
+       "id": "d7694e2317e27774745f5f387271fb0b",
+       "open": [
+        "1a32e6e3fcabae8c388e71ac3d3a9043",
+        "4d4c09e9a124ac6bec7c1c9d4ab8651c",
+        "5c72dae0585a0271867f9f01444c62a7"
+       ]
+      }
+     }
+    },
+    {
+     "request": "match",
+     "day": "2026-12-14",
+     "label": "n4",
+     "body": {
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQddpTiMX4nd0dF9fOHJx-wsDGjLm4_yrrow4jnGsPTqQQ01MCemhJKxr7HwcnUq4ZRxcctrgWFoCcYZ_nwFETGKnkXgAdhopIZMNUGG9hHlwcOvSqdDmJE6b5ZIEQTfBLOiZhAx-Ie4z3vrK91UrSUtMLizblNSfysZINoCObMwiDQ",
+      "seat": "D",
+      "seatHash": "ddc021e026d36021301b38ed797d343ef8c1782f73e530b3f2cdcd59ea05106e"
+     },
+     "expect": {
+      "status": "waiting",
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQXeQ5yc-6r2BFaAqcTVfXloEGjLm4_yrrow4jnGsPTqQQ01MCemhJKxr7HwcnUq4ZRxcctrgWFoCcYZ_nwFETGKn2PK1cXqdcwmkvPJI5uWWcA4exbC_A32vxDU687_KCpt6LYTg1TLj_9GX8tVzhStSVyf1qWbav104HkLOaEer21Hzeawh98eXH8TXlRjCywE",
+      "token": "2PK1cXqdcwmkvPJI5uWWcA",
+      "fields": {
+       "kid": 1,
+       "rating": 150000,
+       "deviation": 35000,
+       "volatility": 60000,
+       "games": 0,
+       "conduct": 0,
+       "day": "2026-12-14",
+       "id": "7790e7273eeabd8115a02a71355f5e5a",
+       "open": [
+        "1a32e6e3fcabae8c388e71ac3d3a9043",
+        "4d4c09e9a124ac6bec7c1c9d4ab8651c",
+        "5c72dae0585a0271867f9f01444c62a7",
+        "d8f2b5717a9d7309a4bcf248e6e59670"
+       ]
+      }
+     }
+    },
+    {
+     "request": "match",
+     "day": "2026-12-14",
+     "label": "n5",
+     "body": {
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQXeQ5yc-6r2BFaAqcTVfXloEGjLm4_yrrow4jnGsPTqQQ01MCemhJKxr7HwcnUq4ZRxcctrgWFoCcYZ_nwFETGKn2PK1cXqdcwmkvPJI5uWWcA4exbC_A32vxDU687_KCpt6LYTg1TLj_9GX8tVzhStSVyf1qWbav104HkLOaEer21Hzeawh98eXH8TXlRjCywE",
+      "seat": "E",
+      "seatHash": "e320b71e09ee875210cfcb4321e6705b287394b9dcc5a2ca05de3c0ca0139140"
+     },
+     "expect": {
+      "status": "waiting",
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQQHEUsw38IAIV155icAVxJMFGjLm4_yrrow4jnGsPTqQQ01MCemhJKxr7HwcnUq4ZRxcctrgWFoCcYZ_nwFETGKntejc5QMQ1qCujCgPyudL0tjytXF6nXMJpLzySObllnACcWKoecfrqw5a5VrcwK_HKPnk8gtoanKANowZgEUEV6F_-ag1_5mtUXkfr9jqbuhn1vtwTBqtCekz3YckjKAP",
+      "token": "tejc5QMQ1qCujCgPyudL0g",
+      "fields": {
+       "kid": 1,
+       "rating": 150000,
+       "deviation": 35000,
+       "volatility": 60000,
+       "games": 0,
+       "conduct": 0,
+       "day": "2026-12-14",
+       "id": "01c452cc37f08008575e7989c015c493",
+       "open": [
+        "1a32e6e3fcabae8c388e71ac3d3a9043",
+        "4d4c09e9a124ac6bec7c1c9d4ab8651c",
+        "5c72dae0585a0271867f9f01444c62a7",
+        "b5e8dce50310d6a0ae8c280fcae74bd2",
+        "d8f2b5717a9d7309a4bcf248e6e59670"
+       ]
+      }
+     }
+    },
+    {
+     "request": "match",
+     "day": "2026-12-14",
+     "body": {
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQQHEUsw38IAIV155icAVxJMFGjLm4_yrrow4jnGsPTqQQ01MCemhJKxr7HwcnUq4ZRxcctrgWFoCcYZ_nwFETGKntejc5QMQ1qCujCgPyudL0tjytXF6nXMJpLzySObllnACcWKoecfrqw5a5VrcwK_HKPnk8gtoanKANowZgEUEV6F_-ag1_5mtUXkfr9jqbuhn1vtwTBqtCekz3YckjKAP",
+      "seat": "F",
+      "seatHash": "b906488658daaa468a8ee4dc01a8d43123e70fe7a6c356f2586ceef7e393cf7f"
+     },
+     "expect": {
+      "status": 409,
+      "code": "note_full"
+     }
+    },
+    {
+     "request": "settle",
+     "day": "2026-12-14",
+     "body": {
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQQHEUsw38IAIV155icAVxJMFGjLm4_yrrow4jnGsPTqQQ01MCemhJKxr7HwcnUq4ZRxcctrgWFoCcYZ_nwFETGKntejc5QMQ1qCujCgPyudL0tjytXF6nXMJpLzySObllnACcWKoecfrqw5a5VrcwK_HKPnk8gtoanKANowZgEUEV6F_-ag1_5mtUXkfr9jqbuhn1vtwTBqtCekz3YckjKAP",
+      "token": "TUwJ6aEkrGvsfBydSrhlHA"
+     },
+     "expect": {
+      "status": 409,
+      "code": "game_not_over"
+     }
+    },
+    {
+     "request": "settle",
+     "day": "2026-12-14",
+     "body": {
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQeHmWdI31965FUw0IlhmCo8BTUwJ6aEkrGvsfBydSrhlHEEd4HOFazPa2acvTR50TeAwriUep36Wh1H3uIM3KU4kG7TBpLkW-DH4uE0_CdhVrPRrl_hrS7SFRjb_Dcr3cg4",
+      "token": "XHLa4FhaAnGGf58BRExipw"
+     },
+     "expect": {
+      "status": 409,
+      "code": "note_spent"
+     }
+    },
+    {
+     "request": "match",
+     "day": "2026-12-14",
+     "label": "other",
+     "body": {
+      "note": "new",
+      "seat": "G",
+      "seatHash": "545cd8b39c852742f4382122f020cbc20b77633cc8dd51dba6483b7e7a568290"
+     },
+     "expect": {
+      "status": "waiting",
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQbbLAYqEEokeBGniGph7UEQBSvwo-3dqbNtHClQbys1S8QmNv6LRn0bgwoa5Zhr4H0cax9wmJyZRu6pWjyYL-i-xs-roX5XJ9hBbKtlCrb-xCqa-xmFNJcmxmHDSS5506wA",
+      "token": "Svwo-3dqbNtHClQbys1S8Q",
+      "fields": {
+       "kid": 1,
+       "rating": 150000,
+       "deviation": 35000,
+       "volatility": 60000,
+       "games": 0,
+       "conduct": 0,
+       "day": "2026-12-14",
+       "id": "b6cb018a8412891e0469e21a987b5044",
+       "open": [
+        "4afc28fb776a6cdb470a541bcacd52f1"
+       ]
+      }
+     }
+    },
+    {
+     "request": "settle",
+     "day": "2026-12-14",
+     "body": {
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQbbLAYqEEokeBGniGph7UEQBSvwo-3dqbNtHClQbys1S8QmNv6LRn0bgwoa5Zhr4H0cax9wmJyZRu6pWjyYL-i-xs-roX5XJ9hBbKtlCrb-xCqa-xmFNJcmxmHDSS5506wA",
+      "token": "TUwJ6aEkrGvsfBydSrhlHA"
+     },
+     "expect": {
+      "status": 409,
+      "code": "note_not_open"
+     }
+    }
+   ]
   },
   {
-   "request": "settle",
-   "seat": "C",
-   "presented": "AQEAAolXAABxaAAA6mAAAAABAABRRee1GguQs2G99Q0T27WSzHMCOwZ_6kkMS_SqD_Aenndhztkkw9_vv5afxgGILAqBYtsgS25T3EKLiu-YwoXsyAGbl-Umy13HM2umPLkfRHXxhKGFxte3gPyPsVgyZjWpLY5Jr1-3aB5NJvC7JpLsccML",
-   "opponent": {
-    "rating": 141000,
-    "deviation": 12000,
-    "score": 0,
-    "outcome": "rated"
-   },
-   "name": "after settle C",
-   "fields": {
-    "kid": 1,
-    "rating": 140395,
-    "deviation": 24574,
-    "volatility": 60002,
-    "games": 2,
-    "conduct": 0,
-    "day": "2026-12-20",
-    "id": "c9cf8e0e7034af53650cf2266f8816b4",
-    "open": [
-     "3b067fea490c4bf4aa0ff01e9e7761ce"
-    ]
-   },
-   "body": "01010002246b00005ffe0000ea620000000200005147c9cf8e0e7034af53650cf2266f8816b4013b067fea490c4bf4aa0ff01e9e7761ce",
-   "signed": "63686573736661782d6e6f74652d332e340001010002246b00005ffe0000ea620000000200005147c9cf8e0e7034af53650cf2266f8816b4013b067fea490c4bf4aa0ff01e9e7761ce",
-   "text": "AQEAAiRrAABf_gAA6mIAAAACAABRR8nPjg5wNK9TZQzyJm-IFrQBOwZ_6kkMS_SqD_Aenndhzh5abZz7Ns1kw7GO3D7cL_7TfKGE_2HmP3vAG56pzfMqdAmnNfC4jA78eH-55yCzcWWEAuc4ptcB11A3oIXggg8"
+   "name": "a result left unsettled more than 30 days makes the note overdue",
+   "steps": [
+    {
+     "request": "match",
+     "day": "2026-12-14",
+     "label": "n1",
+     "body": {
+      "note": "new",
+      "seat": "A",
+      "seatHash": "5efff3f3a6b52d3843fb2d2f69c917fabc3aa6e3e3240f4798d3bf9066033ee3"
+     },
+     "expect": {
+      "status": "waiting",
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQeHmWdI31965FUw0IlhmCo8BTUwJ6aEkrGvsfBydSrhlHEEd4HOFazPa2acvTR50TeAwriUep36Wh1H3uIM3KU4kG7TBpLkW-DH4uE0_CdhVrPRrl_hrS7SFRjb_Dcr3cg4",
+      "token": "TUwJ6aEkrGvsfBydSrhlHA",
+      "fields": {
+       "kid": 1,
+       "rating": 150000,
+       "deviation": 35000,
+       "volatility": 60000,
+       "games": 0,
+       "conduct": 0,
+       "day": "2026-12-14",
+       "id": "e1e659d237d7deb9154c342258660a8f",
+       "open": [
+        "4d4c09e9a124ac6bec7c1c9d4ab8651c"
+       ]
+      }
+     }
+    },
+    {
+     "request": "match",
+     "day": "2026-12-14",
+     "label": "n2",
+     "body": {
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQeHmWdI31965FUw0IlhmCo8BTUwJ6aEkrGvsfBydSrhlHEEd4HOFazPa2acvTR50TeAwriUep36Wh1H3uIM3KU4kG7TBpLkW-DH4uE0_CdhVrPRrl_hrS7SFRjb_Dcr3cg4",
+      "seat": "B",
+      "seatHash": "571287bcbe9ccc2805220cdeecf8afe6d2b31d5a91bf2f8955760f20ec793949"
+     },
+     "expect": {
+      "status": "waiting",
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQZju0EFEPrguZQ9_5MK_KQICTUwJ6aEkrGvsfBydSrhlHFxy2uBYWgJxhn-fAURMYqeezUNsUmYdMEzIQ3kvnBJdu4tmCcDbIaMtKhRobzOWoXiWGzI2g8Y9fuOZ8dzLEaPcikW3EZhM3m2nbJXJRv8J",
+      "token": "XHLa4FhaAnGGf58BRExipw",
+      "fields": {
+       "kid": 1,
+       "rating": 150000,
+       "deviation": 35000,
+       "volatility": 60000,
+       "games": 0,
+       "conduct": 0,
+       "day": "2026-12-14",
+       "id": "98eed041443eb82e650f7fe4c2bf2902",
+       "open": [
+        "4d4c09e9a124ac6bec7c1c9d4ab8651c",
+        "5c72dae0585a0271867f9f01444c62a7"
+       ]
+      }
+     }
+    },
+    {
+     "end": "A",
+     "day": "2026-12-20",
+     "result": {
+      "outcome": "rated",
+      "score": 0,
+      "conduct": 0,
+      "opponent": {
+       "rating": 120000,
+       "deviation": 9000
+      }
+     }
+    },
+    {
+     "end": "B",
+     "day": "2027-01-25",
+     "result": {
+      "outcome": "rated",
+      "score": 2,
+      "conduct": 0,
+      "opponent": {
+       "rating": 150000,
+       "deviation": 35000
+      }
+     }
+    },
+    {
+     "request": "renew",
+     "day": "2027-01-19",
+     "label": "n3",
+     "body": {
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQZju0EFEPrguZQ9_5MK_KQICTUwJ6aEkrGvsfBydSrhlHFxy2uBYWgJxhn-fAURMYqeezUNsUmYdMEzIQ3kvnBJdu4tmCcDbIaMtKhRobzOWoXiWGzI2g8Y9fuOZ8dzLEaPcikW3EZhM3m2nbJXJRv8J"
+     },
+     "expect": {
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRZddpTiMX4nd0dF9fOHJx-wsCTUwJ6aEkrGvsfBydSrhlHFxy2uBYWgJxhn-fAURMYqcl9_gs-LHZtcVLUPDKGd6LzXzS2eMrd1caj-YBGxInKjlZAtklkcq0HstCyVGCfC1zjv68qrtBOaSOnL1_cpkI",
+      "fields": {
+       "kid": 1,
+       "rating": 150000,
+       "deviation": 35000,
+       "volatility": 60000,
+       "games": 0,
+       "conduct": 0,
+       "day": "2027-01-19",
+       "id": "d7694e2317e27774745f5f387271fb0b",
+       "open": [
+        "4d4c09e9a124ac6bec7c1c9d4ab8651c",
+        "5c72dae0585a0271867f9f01444c62a7"
+       ]
+      }
+     }
+    },
+    {
+     "request": "renew",
+     "day": "2027-01-20",
+     "body": {
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRZddpTiMX4nd0dF9fOHJx-wsCTUwJ6aEkrGvsfBydSrhlHFxy2uBYWgJxhn-fAURMYqcl9_gs-LHZtcVLUPDKGd6LzXzS2eMrd1caj-YBGxInKjlZAtklkcq0HstCyVGCfC1zjv68qrtBOaSOnL1_cpkI"
+     },
+     "expect": {
+      "status": 409,
+      "code": "note_overdue"
+     }
+    },
+    {
+     "request": "match",
+     "day": "2027-01-25",
+     "body": {
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRZddpTiMX4nd0dF9fOHJx-wsCTUwJ6aEkrGvsfBydSrhlHFxy2uBYWgJxhn-fAURMYqcl9_gs-LHZtcVLUPDKGd6LzXzS2eMrd1caj-YBGxInKjlZAtklkcq0HstCyVGCfC1zjv68qrtBOaSOnL1_cpkI",
+      "seat": "C",
+      "seatHash": "865e60ad87661b2c2b9e7e26d18a3f354f74d1e7911f5e52bb6f0e4cac3925b1"
+     },
+     "expect": {
+      "status": 409,
+      "code": "note_overdue"
+     }
+    },
+    {
+     "request": "settle",
+     "day": "2027-01-25",
+     "body": {
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRZddpTiMX4nd0dF9fOHJx-wsCTUwJ6aEkrGvsfBydSrhlHFxy2uBYWgJxhn-fAURMYqcl9_gs-LHZtcVLUPDKGd6LzXzS2eMrd1caj-YBGxInKjlZAtklkcq0HstCyVGCfC1zjv68qrtBOaSOnL1_cpkI",
+      "token": "XHLa4FhaAnGGf58BRExipw"
+     },
+     "expect": {
+      "status": 409,
+      "code": "note_overdue"
+     }
+    },
+    {
+     "request": "settle",
+     "day": "2027-01-25",
+     "label": "n4",
+     "body": {
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRZddpTiMX4nd0dF9fOHJx-wsCTUwJ6aEkrGvsfBydSrhlHFxy2uBYWgJxhn-fAURMYqcl9_gs-LHZtcVLUPDKGd6LzXzS2eMrd1caj-YBGxInKjlZAtklkcq0HstCyVGCfC1zjv68qrtBOaSOnL1_cpkI",
+      "token": "TUwJ6aEkrGvsfBydSrhlHA"
+     },
+     "expect": {
+      "note": "AQEAAbXUAABvhwAA6mMAAAABAABRa3eQ5yc-6r2BFaAqcTVfXloBXHLa4FhaAnGGf58BRExip9VuZ5-Fa1tddTCp4CuEukhluwg0MYFnr0Y2DQ7CpjrgpvLWS73ge78gqpD2PHQwTpSrTuKD2M4cPCroyZqeVwk",
+      "outcome": "rated",
+      "score": 0,
+      "conduct": 0,
+      "fields": {
+       "kid": 1,
+       "rating": 112084,
+       "deviation": 28551,
+       "volatility": 60003,
+       "games": 1,
+       "conduct": 0,
+       "day": "2027-01-25",
+       "id": "7790e7273eeabd8115a02a71355f5e5a",
+       "open": [
+        "5c72dae0585a0271867f9f01444c62a7"
+       ]
+      }
+     }
+    },
+    {
+     "request": "settle",
+     "day": "2027-01-25",
+     "body": {
+      "note": "AQEAAbXUAABvhwAA6mMAAAABAABRa3eQ5yc-6r2BFaAqcTVfXloBXHLa4FhaAnGGf58BRExip9VuZ5-Fa1tddTCp4CuEukhluwg0MYFnr0Y2DQ7CpjrgpvLWS73ge78gqpD2PHQwTpSrTuKD2M4cPCroyZqeVwk",
+      "token": "XHLa4FhaAnGGf58BRExipw"
+     },
+     "expect": {
+      "note": "AQEAAgnsAABmhAAA6mUAAAACAABRawHEUsw38IAIV155icAVxJMA4eldVpbHgN_GszUynC9gW_6frkcA1D4HCrAVBPGs5Q76VTujbruTTz4vNm6-btBoTuWp2QphMQn904vrR1RBAw",
+      "outcome": "rated",
+      "score": 2,
+      "conduct": 0,
+      "fields": {
+       "kid": 1,
+       "rating": 133612,
+       "deviation": 26244,
+       "volatility": 60005,
+       "games": 2,
+       "conduct": 0,
+       "day": "2027-01-25",
+       "id": "01c452cc37f08008575e7989c015c493",
+       "open": []
+      }
+     }
+    }
+   ]
   },
   {
-   "request": "settle",
-   "seat": "A",
-   "presented": "AQEAAiRrAABf_gAA6mIAAAACAABRR8nPjg5wNK9TZQzyJm-IFrQBOwZ_6kkMS_SqD_Aenndhzh5abZz7Ns1kw7GO3D7cL_7TfKGE_2HmP3vAG56pzfMqdAmnNfC4jA78eH-55yCzcWWEAuc4ptcB11A3oIXggg8",
-   "opponent": {
-    "rating": 162000,
-    "deviation": 8000,
-    "score": 1,
-    "outcome": "rated"
-   },
-   "name": "after settle A",
-   "fields": {
-    "kid": 1,
-    "rating": 147214,
-    "deviation": 21295,
-    "volatility": 60001,
-    "games": 3,
-    "conduct": 0,
-    "day": "2026-12-29",
-    "id": "a1f18931ba2215fc61efa8c93b0e8bc2",
-    "open": []
-   },
-   "body": "010100023f0e0000532f0000ea610000000300005150a1f18931ba2215fc61efa8c93b0e8bc200",
-   "signed": "63686573736661782d6e6f74652d332e3400010100023f0e0000532f0000ea610000000300005150a1f18931ba2215fc61efa8c93b0e8bc200",
-   "text": "AQEAAj8OAABTLwAA6mEAAAADAABRUKHxiTG6IhX8Ye-oyTsOi8IAZB2FVkxNu4zo-GibOUs7N3ueRPlraUY9MDwyJZoHtuwGNFTYWOOOYdL7FlijqHWXKMDAggMsPgKCMVkrFJgPCg"
+   "name": "a refused or ignored Ticket does not use the note",
+   "steps": [
+    {
+     "request": "match",
+     "day": "2026-12-14",
+     "label": "n1",
+     "body": {
+      "note": "new",
+      "seat": "A",
+      "seatHash": "5efff3f3a6b52d3843fb2d2f69c917fabc3aa6e3e3240f4798d3bf9066033ee3"
+     },
+     "expect": {
+      "status": "waiting",
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQeHmWdI31965FUw0IlhmCo8BTUwJ6aEkrGvsfBydSrhlHEEd4HOFazPa2acvTR50TeAwriUep36Wh1H3uIM3KU4kG7TBpLkW-DH4uE0_CdhVrPRrl_hrS7SFRjb_Dcr3cg4",
+      "token": "TUwJ6aEkrGvsfBydSrhlHA",
+      "fields": {
+       "kid": 1,
+       "rating": 150000,
+       "deviation": 35000,
+       "volatility": 60000,
+       "games": 0,
+       "conduct": 0,
+       "day": "2026-12-14",
+       "id": "e1e659d237d7deb9154c342258660a8f",
+       "open": [
+        "4d4c09e9a124ac6bec7c1c9d4ab8651c"
+       ]
+      }
+     }
+    },
+    {
+     "matchmakerFull": true
+    },
+    {
+     "request": "match",
+     "day": "2026-12-14",
+     "body": {
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQeHmWdI31965FUw0IlhmCo8BTUwJ6aEkrGvsfBydSrhlHEEd4HOFazPa2acvTR50TeAwriUep36Wh1H3uIM3KU4kG7TBpLkW-DH4uE0_CdhVrPRrl_hrS7SFRjb_Dcr3cg4",
+      "seat": "B",
+      "seatHash": "571287bcbe9ccc2805220cdeecf8afe6d2b31d5a91bf2f8955760f20ec793949"
+     },
+     "expect": {
+      "status": 429,
+      "code": "matchmaker_full"
+     }
+    },
+    {
+     "matchmakerFull": false
+    },
+    {
+     "request": "match",
+     "day": "2026-12-14",
+     "body": {
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQeHmWdI31965FUw0IlhmCo8BTUwJ6aEkrGvsfBydSrhlHEEd4HOFazPa2acvTR50TeAwriUep36Wh1H3uIM3KU4kG7TBpLkW-DH4uE0_CdhVrPRrl_hrS7SFRjb_Dcr3cg4",
+      "seat": "A",
+      "seatHash": "5efff3f3a6b52d3843fb2d2f69c917fabc3aa6e3e3240f4798d3bf9066033ee3"
+     },
+     "expect": {
+      "status": "waiting"
+     }
+    },
+    {
+     "request": "match",
+     "day": "2026-12-14",
+     "body": {
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQeHmWdI31965FUw0IlhmCo8BTUwJ6aEkrGvsfBydSrhlHEEd4HOFazPa2acvTR50TeAwriUep36Wh1H3uIM3KU4kG7TBpLkW-DH4uE0_CdhVrPRrl_hrS7SFRjb_Dcr3cg4",
+      "seat": "B",
+      "seatHash": "571287bcbe9ccc2805220cdeecf8afe6d2b31d5a91bf2f8955760f20ec793949"
+     },
+     "expect": {
+      "status": "waiting",
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQZju0EFEPrguZQ9_5MK_KQICTUwJ6aEkrGvsfBydSrhlHFxy2uBYWgJxhn-fAURMYqeezUNsUmYdMEzIQ3kvnBJdu4tmCcDbIaMtKhRobzOWoXiWGzI2g8Y9fuOZ8dzLEaPcikW3EZhM3m2nbJXJRv8J",
+      "token": "XHLa4FhaAnGGf58BRExipw",
+      "fields": {
+       "kid": 1,
+       "rating": 150000,
+       "deviation": 35000,
+       "volatility": 60000,
+       "games": 0,
+       "conduct": 0,
+       "day": "2026-12-14",
+       "id": "98eed041443eb82e650f7fe4c2bf2902",
+       "open": [
+        "4d4c09e9a124ac6bec7c1c9d4ab8651c",
+        "5c72dae0585a0271867f9f01444c62a7"
+       ]
+      }
+     }
+    }
+   ]
   },
   {
-   "request": "match",
-   "seat": "D",
-   "presented": "AQEAAj8OAABTLwAA6mEAAAADAABRUKHxiTG6IhX8Ye-oyTsOi8IAZB2FVkxNu4zo-GibOUs7N3ueRPlraUY9MDwyJZoHtuwGNFTYWOOOYdL7FlijqHWXKMDAggMsPgKCMVkrFJgPCg",
-   "name": "after match D",
-   "fields": {
-    "kid": 1,
-    "rating": 147214,
-    "deviation": 21295,
-    "volatility": 60001,
-    "games": 3,
-    "conduct": 0,
-    "day": "2027-01-02",
-    "id": "df40f67d8d56143e51ac1fb5306afa41",
-    "open": [
-     "f70ace132b9eea88dbaabbb60665c529"
-    ]
-   },
-   "body": "010100023f0e0000532f0000ea610000000300005154df40f67d8d56143e51ac1fb5306afa4101f70ace132b9eea88dbaabbb60665c529",
-   "signed": "63686573736661782d6e6f74652d332e3400010100023f0e0000532f0000ea610000000300005154df40f67d8d56143e51ac1fb5306afa4101f70ace132b9eea88dbaabbb60665c529",
-   "text": "AQEAAj8OAABTLwAA6mEAAAADAABRVN9A9n2NVhQ-UawftTBq-kEB9wrOEyue6ojbqru2BmXFKQ4TUHz6ALwsPesxkQhSACF2o5fqx596GddNYJvSk7CoJbuccuH-AUwtsx_k7xOuNuzs-i4c45qfIU_o2NXAHgA"
-  },
-  {
-   "request": "cancel",
-   "seat": "D",
-   "presented": "AQEAAj8OAABTLwAA6mEAAAADAABRVN9A9n2NVhQ-UawftTBq-kEB9wrOEyue6ojbqru2BmXFKQ4TUHz6ALwsPesxkQhSACF2o5fqx596GddNYJvSk7CoJbuccuH-AUwtsx_k7xOuNuzs-i4c45qfIU_o2NXAHgA",
-   "name": "after cancel D",
-   "fields": {
-    "kid": 1,
-    "rating": 147214,
-    "deviation": 21295,
-    "volatility": 60001,
-    "games": 3,
-    "conduct": 0,
-    "day": "2027-01-02",
-    "id": "a0270c48d9b529546e765e872e30864e",
-    "open": []
-   },
-   "body": "010100023f0e0000532f0000ea610000000300005154a0270c48d9b529546e765e872e30864e00",
-   "signed": "63686573736661782d6e6f74652d332e3400010100023f0e0000532f0000ea610000000300005154a0270c48d9b529546e765e872e30864e00",
-   "text": "AQEAAj8OAABTLwAA6mEAAAADAABRVKAnDEjZtSlUbnZehy4whk4A4TuFmRvBStCVvLfTNqcjJlNQPUV3Qjk7oiIwJYK6yyUHxhUC6ylRCojzxYGtWLpHaact5Xan8d6cpcGj_k1yBg"
-  },
-  {
-   "request": "renew",
-   "seat": null,
-   "presented": "AQEAAj8OAABTLwAA6mEAAAADAABRVKAnDEjZtSlUbnZehy4whk4A4TuFmRvBStCVvLfTNqcjJlNQPUV3Qjk7oiIwJYK6yyUHxhUC6ylRCojzxYGtWLpHaact5Xan8d6cpcGj_k1yBg",
-   "name": "after renew",
-   "fields": {
-    "kid": 1,
-    "rating": 147214,
-    "deviation": 21295,
-    "volatility": 60001,
-    "games": 3,
-    "conduct": 0,
-    "day": "2027-03-20",
-    "id": "2def6edee1093173f2faaf5fd86a87c1",
-    "open": []
-   },
-   "body": "010100023f0e0000532f0000ea6100000003000051a12def6edee1093173f2faaf5fd86a87c100",
-   "signed": "63686573736661782d6e6f74652d332e3400010100023f0e0000532f0000ea6100000003000051a12def6edee1093173f2faaf5fd86a87c100",
-   "text": "AQEAAj8OAABTLwAA6mEAAAADAABRoS3vbt7hCTFz8vqvX9hqh8EAYWgHsvxqR7Ku300g37Aqaf3y5ERNuibLQ28CIin6WyjVhOIKJ3vCprKW6ZN3az1lNUpohcBk13U1IDyqKyyGBg"
-  },
-  {
-   "request": "match",
-   "seat": "E",
-   "presented": "AQEAAj8OAABTLwAA6mEAAAADAABRoS3vbt7hCTFz8vqvX9hqh8EAYWgHsvxqR7Ku300g37Aqaf3y5ERNuibLQ28CIin6WyjVhOIKJ3vCprKW6ZN3az1lNUpohcBk13U1IDyqKyyGBg",
-   "name": "after match E",
-   "fields": {
-    "kid": 1,
-    "rating": 147214,
-    "deviation": 21295,
-    "volatility": 60001,
-    "games": 3,
-    "conduct": 0,
-    "day": "2027-03-21",
-    "id": "7d42413dd685de573e9a125b06553d5c",
-    "open": [
-     "744f94fd481e6ffc0b58244f0a7a0d86"
-    ]
-   },
-   "body": "010100023f0e0000532f0000ea6100000003000051a27d42413dd685de573e9a125b06553d5c01744f94fd481e6ffc0b58244f0a7a0d86",
-   "signed": "63686573736661782d6e6f74652d332e3400010100023f0e0000532f0000ea6100000003000051a27d42413dd685de573e9a125b06553d5c01744f94fd481e6ffc0b58244f0a7a0d86",
-   "text": "AQEAAj8OAABTLwAA6mEAAAADAABRon1CQT3Whd5XPpoSWwZVPVwBdE-U_Ugeb_wLWCRPCnoNhuAVwEZwL0u5eDzA9pnFOfjqmePBusWnMg-hGnu8f1oOL-sgKuCNW7OTwkHcUW_8iSKJ1ktggy9nyxjXqOqysgc"
-  },
-  {
-   "request": "settle",
-   "seat": "E",
-   "presented": "AQEAAj8OAABTLwAA6mEAAAADAABRon1CQT3Whd5XPpoSWwZVPVwBdE-U_Ugeb_wLWCRPCnoNhuAVwEZwL0u5eDzA9pnFOfjqmePBusWnMg-hGnu8f1oOL-sgKuCNW7OTwkHcUW_8iSKJ1ktggy9nyxjXqOqysgc",
-   "opponent": {
-    "outcome": "forfeit"
-   },
-   "name": "after settle E",
-   "fields": {
-    "kid": 1,
-    "rating": 126173,
-    "deviation": 20106,
-    "volatility": 60009,
-    "games": 4,
-    "conduct": 1,
-    "day": "2027-05-30",
-    "id": "7540d7ea6f682b8eab2b5d1e38001fb8",
-    "open": []
-   },
-   "body": "01010001ecdd00004e8a0000ea6900000004000151e87540d7ea6f682b8eab2b5d1e38001fb800",
-   "signed": "63686573736661782d6e6f74652d332e340001010001ecdd00004e8a0000ea6900000004000151e87540d7ea6f682b8eab2b5d1e38001fb800",
-   "text": "AQEAAezdAABOigAA6mkAAAAEAAFR6HVA1-pvaCuOqytdHjgAH7gAO0AyXkIBGHWy-MWplr7EclYKOGDJV7a71wsCC73QxjkultgqwtAbUCxSLruCuJ8H-HEpC3CiCGCqn3PXo107AA"
+   "name": "a key taken out at once: its notes get bad_note",
+   "steps": [
+    {
+     "request": "match",
+     "day": "2026-12-14",
+     "label": "n1",
+     "body": {
+      "note": "new",
+      "seat": "A",
+      "seatHash": "5efff3f3a6b52d3843fb2d2f69c917fabc3aa6e3e3240f4798d3bf9066033ee3"
+     },
+     "expect": {
+      "status": "waiting",
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQeHmWdI31965FUw0IlhmCo8BTUwJ6aEkrGvsfBydSrhlHEEd4HOFazPa2acvTR50TeAwriUep36Wh1H3uIM3KU4kG7TBpLkW-DH4uE0_CdhVrPRrl_hrS7SFRjb_Dcr3cg4",
+      "token": "TUwJ6aEkrGvsfBydSrhlHA",
+      "fields": {
+       "kid": 1,
+       "rating": 150000,
+       "deviation": 35000,
+       "volatility": 60000,
+       "games": 0,
+       "conduct": 0,
+       "day": "2026-12-14",
+       "id": "e1e659d237d7deb9154c342258660a8f",
+       "open": [
+        "4d4c09e9a124ac6bec7c1c9d4ab8651c"
+       ]
+      }
+     }
+    },
+    {
+     "acceptedKids": [
+      2
+     ]
+    },
+    {
+     "request": "renew",
+     "day": "2026-12-15",
+     "body": {
+      "note": "AQEAAknwAACIuAAA6mAAAAAAAABRQeHmWdI31965FUw0IlhmCo8BTUwJ6aEkrGvsfBydSrhlHEEd4HOFazPa2acvTR50TeAwriUep36Wh1H3uIM3KU4kG7TBpLkW-DH4uE0_CdhVrPRrl_hrS7SFRjb_Dcr3cg4"
+     },
+     "expect": {
+      "status": 401,
+      "code": "bad_note"
+     }
+    }
+   ]
   }
  ]
 }

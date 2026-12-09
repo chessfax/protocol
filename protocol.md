@@ -129,16 +129,17 @@ Every error has one shape:
 | 409 | `claim_too_early` | The time for the Move has not run out. Adds `deadline`. |
 | 409 | `draw_already_offered` | The sender's own draw offer is still open. |
 | 409 | `no_draw_offer` | No open draw offer from the other Seat to accept or decline. |
-| 409 | `game_not_over` | A `rematchOffer` on an open log, (v2) a `timeResult` on a log open before its Deadline, or (v3.4) a settle of a Game that has not closed. |
+| 409 | `game_not_over` | A `rematchOffer` on an open log, (v2) a `timeResult` on a log open before its Deadline, or (v3.4) a settle of a token whose Game or Ticket has not ended. |
 | 409 | `log_full` | The Game already holds 2,000 entries (only `move`, `drawOffer` and `drawDecline`). |
 | 409 | `time_up` | v2: the side to move's Deadline has passed, so the Game is lost on time. Adds `deadline` and `side` (the side that ran out). |
 | 409 | `ticket_matched` | v2: cancel (or, v2.1, a switch) came too late, the Ticket is already matched. Adds, inside `error`, the matched answer's `status`, `gameId`, `side`, `timeControl`, `startedAt` and `serverTime`. A Relay that serves v3 also adds the Game's pin, `v`, on every request major, `/v2/` included. |
 | 409 | `no_ticket_waiting` | v2.1: a switch (`POST /v2/match/switch`, or `POST /v3/match/switch` in v3) named a Time Control at which no Ticket opened before the caller's waits. The caller's Ticket keeps waiting at its own Time Control, unchanged. |
 | 409 | `contact_already_offered` | v2: this Seat has already sent its `contactOffer` in this Game. |
-| 409 | `note_expired` | v3.4: the note is past its `day` + 180, or its key was taken out. |
-| 409 | `note_spent` | v3.4: the note was already used, by another request. |
+| 409 | `note_expired` | v3.4: the note is past its `day` + 180. |
+| 409 | `note_spent` | v3.4: the note was already used, or is held, for another request. |
 | 409 | `note_full` | v3.4: the note already holds 5 open Games. |
-| 409 | `note_not_open` | v3.4: the note holds no token for this Ticket or Seat. |
+| 409 | `note_overdue` | v3.4: the note holds a token whose result was written more than 30 days ago. |
+| 409 | `note_not_open` | v3.4: the note holds no such token. |
 | 413 | `body_too_large` | The request body is over 4,096 bytes. |
 | 422 | `illegal_move` | v3.1: the `uci` of a `move` is not a legal Move in the Game's Position (see "v3.1"). |
 | 422 | `wrong_result` | v3.1: a `move`'s `end` or `result`, or a `timeResult`'s `result`, disagrees with the rules. Adds `result`, the Result the rules give, or `null`. |
@@ -2416,15 +2417,15 @@ opponent made it. There is no rating in the protocol yet; this binds the one tha
 ## v3.4
 
 v3.4 adds a **rating** to Games from Find an opponent. The phone carries its own rating as a
-**note** the Relay signs; it shows the note when it opens a Ticket and gets a new one when it uses
-it. The Relay keeps no account and no record per player: it stores, for a bounded time, which notes
-have been used, and with each Game the numbers its two Seats showed. v3.3 is reserved for the
-fax-number mailbox and is not part of this text [PV74].
+**note** the Relay signs. It shows the note when it opens a Ticket, and every request that uses the
+note answers the next one. The Relay keeps no account and no record per player. What it stores is
+listed in "What the Relay stores (v3.4)", and none of it links two Games of one player for someone
+who reads storage without the Relay's Worker secrets. v3.3 is reserved for the fax-number mailbox
+and is not part of this text [PV74].
 
 Nothing a 3.2, 3.1, 3.0, 2.x or 1.0 client sends or reads changes. A client that sends no note plays
-unrated, as before. The new fields are optional (`note` on `POST /v3/match` and
-`POST /v3/match/cancel`; `note` and `rating` in answers), the new requests are under `/v3/note/`, and
-`/health` says `protocol` `"3.4"`.
+unrated, as before. The new fields are optional (`note` on `POST /v3/match`; `note`, `token` and
+`rating` in answers), the new requests are under `/v3/note/`, and `/health` says `protocol` `"3.4"`.
 
 ### Which Games are rated
 
@@ -2434,8 +2435,9 @@ A Game is **rated** when all of these hold:
   Tickets were opened with a note. A rematch, an Invite Code, a Contact Invite, a fax-number Game and
   Play in person never are: two players who arrange a Game can arrange its Result.
 - It has at least one `move` entry.
-- The referee judged every entry of it ("v3.1", "Which Games are judged"). A Game the rules module
-  failed on, or one marked not judged, is unrated.
+- The referee judged every entry of it ("v3.1", "Which Games are judged"). A Game in which the rules
+  module failed on an entry, or one marked not judged, is unrated. A failure of the rules module is a
+  Relay bug: each one is counted (`referee_failed`) and fixed in chessfax/protocol.
 
 Whether a Game is rated is decided when it closes, and never changes after.
 
@@ -2452,24 +2454,28 @@ signed it.
 | `rating` | 4 | The rating in hundredths of a point: `150000` is 1500.00. From `10000` to `400000`. |
 | `deviation` | 4 | The rating deviation in hundredths: from `3000` to `35000`. |
 | `volatility` | 4 | The volatility in millionths: from `1` to `100000`. |
-| `games` | 4 | Rated Games counted, forfeits included. |
-| `conduct` | 2 | The conduct count (see "The conduct count"). |
+| `games` | 4 | Rated Games counted. It stops at its largest value. |
+| `conduct` | 2 | The conduct count (see "The conduct count"). It stops at its largest value. |
 | `day` | 2 | The UTC day the note was issued, as days since 1970-01-01. |
-| `id` | 16 | The note's id (see "Ids and tokens"). |
+| `id` | 16 | Random bytes the Relay draws for each note. |
 | `n` | 1 | The number of open Games, 0 to 5. |
-| `open` | 16 × `n` | The token of each open Game, in ascending byte order, no two equal. |
+| `open` | 16 × `n` | The token of each open Game, in ascending byte order, no two equal (see "Tokens"). |
 
 The integers are unsigned and big-endian. The **body** is the fields in this order, 39 + 16 × `n`
 bytes. The Relay signs, with Ed25519 (RFC 8032), the ASCII string `chessfax-note-3.4`, a zero byte,
 then the body. A note on the wire is the unpadded base64url of the body followed by the 64-byte
-signature: 138 characters with no open Game, 244 with five. Every field of the note is in this
-table: no Seat, Game id, address or time finer than a day.
+signature: 138 characters with no open Game, 244 with five.
+
+`kid` and `open` are the two fields beyond a rating's own numbers. `kid` lets a key be replaced.
+`open` binds each Game's result to the one note that opened it. A token names a Game only to the
+Relay, which alone can compute it, and it is never stored outside the Relay's sealed records. The note
+holds no Seat, Game id, address or time finer than a day.
 
 A note is **well formed** when its text is the canonical unpadded base64url of some bytes, `ver` is 1,
 its length is 39 + 16 × `n` + 64 with `n` at most 5, every field is in its range, and the tokens are in
 strictly ascending order. A note is **valid** when it is well formed, `kid` names a key the Relay
-accepts, the signature verifies under that key, and the note has not expired. A note **expires** 180
-days after its `day`: it is accepted through day `day` + 180 and refused from `day` + 181.
+accepts, and the signature verifies under that key. A note **expires** 180 days after its `day`: it
+is accepted through day `day` + 180 and refused from `day` + 181.
 
 A new player's first note starts at rating 1500.00, deviation 350.00, volatility 0.06, no Games and
 conduct 0. A rating is **provisional** while its deviation is above 110.00.
@@ -2487,49 +2493,67 @@ GET /v3/note/keys
 ```
 
 `publicKey` is the 32-byte Ed25519 public key in unpadded base64url. The list holds every key the
-Relay still accepts. It is not rate-limited, takes no body and no query string (`400 bad_request`),
-and may be cached for an hour.
+Relay accepts, and no other. It is not rate-limited, takes no body and no query string
+(`400 bad_request`), and may be cached for an hour.
 
 - **Rotation.** A new key gets the next `kid` (never reused) and signs every note from then on. The
-  key it replaces keeps `signs: false` and `acceptedUntil` 181 days after the rotation, when every
-  note it signed has expired, then leaves the list. A note under the old key is accepted until then,
-  and the next request that uses it returns a note under the new key.
-- **A key taken out at once** (a leaked key) leaves the list at once. Its notes get
-  `409 note_expired`, and their holders start again at 1500. A leaked key can sign any rating; it
-  exposes no Game and no Seat.
+  key it replaces gets `signs: false` and `acceptedUntil` 181 days after the rotation, when every
+  note it signed has expired, then leaves the list. Until then its notes are accepted, and the next
+  request that uses one answers a note under the new key.
+- **A key taken out at once** (a leaked key) leaves the list at once, and its notes get
+  `401 bad_note`. Their holders start again at 1500. A leaked key can sign any rating; it exposes no
+  Game and no Seat.
 - A client never needs the list to play: the Relay checks every note it is sent. The list is for a
   client that shows a note it has not used, and for anyone who wants to check one.
 
-### Ids and tokens
+### Tokens
 
-SHA-256 and the labels below are ASCII; `||` joins bytes; `[0..16]` is the first 16 bytes. A Seat's
-**seat hash** is the SHA-256 of its seat secret, the value the Relay already stores.
+The Relay holds a second Worker secret, the **token key**, used only for tokens and the keys of its
+own records. A Ticket's **seat hash** is the SHA-256 of its seat secret, the value the Relay already
+stores. The **token** of a Ticket, and of the Game it becomes, is the first 16 bytes of
 
-- The **token** of a Game: `SHA-256("chessfax-note-3.4/open" || seat hash)[0..16]`, with the seat
-  hash of the Ticket that opened it (which is the Seat's in the Game). A phone can compute its own
-  tokens and so knows which open Game each one is.
-- The **id** of a note is computed, not drawn, so a retry gets the same note:
-  - the first note, issued by `POST /v3/match` with `"note": "new"`:
-    `SHA-256("chessfax-note-3.4/new" || seat hash)[0..16]`;
-  - every later note: `SHA-256("chessfax-note-3.4/id" || previous id || use || seat hash)[0..16]`,
-    where `use` is the ASCII word `match`, `cancel` or `settle` and the seat hash is the Ticket's or
-    the Seat's, or `SHA-256("chessfax-note-3.4/id" || previous id || "renew")[0..16]` for a renewal.
+```
+HMAC-SHA256(token key, "chessfax-note-3.4/open" || seat hash || opened at)
+```
+
+where `||` joins bytes, the label is ASCII, and `opened at` is the moment the Matchmaker opened the
+Ticket, in milliseconds, 8 bytes big-endian. A Ticket opened again later with the same seat secret
+gets another token. Only the Relay can compute a token: the phone learns its own from the answer
+that adds it (`token`).
+
+### Results
+
+When something ends that a token stands for, the Relay writes a **result** for the token in its store
+of notes: what the note that holds the token must take in.
+
+| The token's Ticket or Game | Result |
+|---|---|
+| The Game closes rated. | `rated`, with the Seat's `score` (2 a win, 1 a draw, 0 a loss), its `conduct` point (0 or 1), and the Opponent's rating and deviation as their note showed at their Ticket. |
+| The Game closes unrated. | `unrated`. |
+| The Ticket is cancelled, or expires unpaired. | `unrated`. |
+
+The Seat's score is the Game's Result: a `final-move` Game's `result`; a resignation is a loss for the
+side that resigned; an agreement is a draw; a Game closed by time takes the time rule's Result, as
+"A Game closed by time with no timeResult (v3.1)" states it, whether or not a `timeResult` was stored.
+
+The Relay writes the result in the same request, or alarm, that closes the Game or ends the Ticket,
+or retries until it is written. A result is removed when it is settled, and otherwise kept until 211
+days after it was written, past the last day any note holding its token can be used ("Overdue").
 
 ### Requests (v3.4)
 
 | Method and path | Auth | Body (besides `v`) | Answers with |
 |---|---|---|---|
-| `POST /v3/match` | none, rate-limited | as v3.0, plus optional `note`: a note, or `"new"` | as v3.0, plus `note` and, when matched, `rating` |
+| `POST /v3/match` | none, rate-limited | as v3.0, plus optional `note`: a note, or `"new"` | as v3.0, plus `note` and `token`, and `rating` when matched |
 | `GET /v3/match` | the Ticket's seat (bearer) | none | as v3.0, plus `rating` when matched |
-| `POST /v3/match/cancel` | the Ticket's seat (bearer) | optional `note` | as v3.0, plus `note` |
-| `POST /v3/note/settle` | the Seat (bearer) | `gameId`, `note` | `note`, `outcome`, and for a rated Game `score` and `conduct` |
+| `POST /v3/note/settle` | none | `note`, `token` | `note`, `outcome`, and for a rated Game `score` and `conduct` |
 | `POST /v3/note/renew` | none, rate-limited | `note` | `note` |
 | `GET /v3/note/keys` | none | none | `keys` |
 
-`v` in every body is `"3.4"` (any 3.x is accepted, as in v3.0). Every `note` in an answer is the
-phone's note from then on: the phone writes it over the one it holds before it does anything else
-(W9). The note it presented has been used and is refused from then on, except in a retry of the
-same request.
+`v` in every body is `"3.4"` (any 3.x is accepted, as in v3.0). `token` in a body is 16 bytes as 22
+unpadded base64url characters. Every `note` in an answer is the phone's note from then on: the phone
+writes it over the one it holds before it does anything else (W9). The note it presented has been
+used, and is refused from then on except in a retry of the same request ("Using a note once").
 
 #### Opening a Ticket with a note
 
@@ -2538,20 +2562,20 @@ POST /v3/match
 
 { "v": "3.4", "timeControl": { "kind": "correspondence", "days": 3 }, "seatSecret": "<43>", "note": "<note>" }
 
-200 { "status": "waiting", "ticketExpiresAt": 1797033600000, "note": "<next note>" }
+200 { "status": "waiting", "ticketExpiresAt": 1797033600000, "note": "<next note>", "token": "<22>" }
 ```
 
 - `"note": "new"` asks for a first note. Any other value must be a valid note with fewer than 5 open
-  Games.
-- The answer's note is the presented one with this Ticket's token added, a new `id` (use `match`),
-  the current `kid` and today's `day`: the Ticket counts as an open Game from now on, as a waiting
-  Ticket counts toward a phone's 5 Games [E7].
+  Games, none of them overdue.
+- The answer's note is the presented one with this Ticket's token added, a new `id`, the current
+  `kid` and today's `day`, and `token` is that token. The Ticket counts as an open Game from now on,
+  as a waiting Ticket counts toward a phone's 5 Games [E7].
 - The Ticket keeps the numbers the note showed (rating, deviation, games, conduct and the number of
-  open Games, this Ticket included), sealed (see "What the Relay stores (v3.4)").
-- Idempotent per `seatSecret`, as in v3.0. A retry with the same note gets the same answer, `note`
-  included, byte for byte. A note sent for a Ticket that already exists and was opened without one,
-  or with another note, is ignored and not used: the answer carries no `note`.
-- `GET /v3/match` on a Ticket opened with a note carries no `note`: the phone already holds it.
+  open Games, this Ticket included), sealed.
+- A note sent for a Ticket that already exists and that this request did not open is not used: the
+  answer is the Ticket's state, with no `note` and no `token`.
+- `POST /v3/match/cancel` is unchanged and takes no note. Cancelling a Ticket opened with a note
+  writes its result (`unrated`), and the phone frees the slot with a settle.
 
 When the Ticket is paired, the `matched` answer (of `POST` and `GET /v3/match`, of a switch, and the
 fields of a `409 ticket_matched`) carries `rating` when both Tickets had a note:
@@ -2566,82 +2590,73 @@ Each side is what that side's note showed at its Ticket, in the note's units. Ev
 result for the Game carries the same `rating` object in its `game`, for the life of the Game. A Game
 without it is unrated from the start. A Game with it may still close unrated (no Move, not judged).
 
-#### Giving back a Ticket's slot
-
-`POST /v3/match/cancel` with a `note` cancels a waiting Ticket as in v3.0 and answers
-`{ "cancelled": true, "note": "<next note>" }`: the presented note with this Ticket's token removed
-(use `cancel`). The note must hold the token. A Ticket that expired unpaired after being opened with
-a note can be given back the same way for 180 days after it expired: the answer is
-`{ "cancelled": true, "expired": true, "note": "<next note>" }`. A matched Ticket answers
-`409 ticket_matched` as in v3.0, and the note is not used: its slot belongs to the Game.
-
-#### Settling a Game
-
-Once a Game has closed, each Seat settles it with its current note:
+#### Settling
 
 ```
 POST /v3/note/settle
-Authorization: Bearer <seat secret>
 
-{ "v": "3.4", "gameId": "5f0c…", "note": "<note>" }
+{ "v": "3.4", "note": "<note>", "token": "<22>" }
 
 200 { "note": "<next note>", "outcome": "rated", "score": 2, "conduct": 0 }
 ```
 
-The note must hold the token of this Seat. The next note (use `settle`) has the token removed, and:
+The note must hold `token`, and the token's result must be written. The next note has the token
+removed, a new `id`, the current `kid` and today's `day`, and:
 
-| `outcome` | When | What changes in the note |
-|---|---|---|
-| `rated` | The Game is rated. | The update below with the Seat's `score` (2 a win, 1 a draw, 0 a loss); `games` + 1; `conduct` + the Game's `conduct` (0 or 1). |
-| `unrated` | The Game closed unrated (see "Which Games are rated"). | Nothing but the token. |
-| `forfeit` | No Game with this `gameId` exists: deleted, or never created. | The forfeit update below; `games` + 1; `conduct` + 1. |
+| `outcome` | What changes in the note |
+|---|---|
+| `rated` | The update below with the result's `score`; `games` + 1; `conduct` + the result's `conduct`. |
+| `unrated` | Nothing but the token. |
 
-A Game is deleted 30 days after its latest entry or its close by time ("Retention (v2)"), so a phone
-settles as soon as it reads the close. A Seat that never settles leaves its token in its note: the
-slot stays taken, shows in `open` to every later opponent, and can be freed only by a settle, which
-by then is a forfeit. The forfeit is never better for the player than any result they could have
-settled, so letting a lost Game run out gains nothing.
-
-A settle of a Game that has not closed gets `409 game_not_over`. A bearer that is neither Seat of an
-existing Game gets `401 bad_seat_secret`. The bearer is not checked against a Game that does not
-exist: the token in the note, which only that seat secret's hash gives, is the check.
+A settle before the result is written (the Game is still open, or the Ticket still waits) gets
+`409 game_not_over`. A settle needs no seat secret: the token, which only the note's own chain holds,
+is the proof.
 
 #### Renewing a note
 
 `POST /v3/note/renew` with a valid note answers a note with the same numbers and open Games, a new
-`id` (use `renew`), today's `day` and the current `kid`. A phone renews a note that is more than 90
-days old, so that it does not expire while the player is away. Rate limit: 10 per 60 seconds per
-client address, under its own limiter, counted before the body is read.
+`id`, today's `day` and the current `kid`. A phone renews a note that is more than 90 days old, so that
+it does not expire while the player is away. Rate limit: 10 per 60 seconds per client address and 100
+per 60 seconds per IPv6 /48, under their own limiters, counted before the body is read.
+
+### Overdue
+
+A note is **overdue** when one of its tokens has a result written more than 30 days ago. An overdue
+note is refused (`409 note_overdue`) by every request except a settle of an overdue token. So a phone
+can leave a result unsettled for 30 days and no longer: after that it settles, or stops using the note
+and starts over (see "Starting over"). Holding back a lost Game never keeps a rating in play.
+
+The last request that can carry an overdue token's note comes 30 days after its result, and the note
+it answers expires 180 days later. A result is therefore kept 211 days, and no note outlives it.
 
 ### The rating update
 
 Glicko-2 (Glickman, "Example of the Glicko-2 system", 2013) with τ = 0.5, ε = 0.000001 and the scale
 173.7178, one Game as one rating period. `rating/glicko2.js` is the reference: the Relay runs it, and
-`vectors/rating-v3.4.json` holds its results.
+`vectors/rating-v3.4.json` holds its results. Only the Relay computes the update; a client never
+needs to, and one that does may differ in the last unit, since `exp` and `log` are not exactly the
+same on every platform.
 
 - The player's values are the presented note's at the moment of the settle: rating, deviation and
   volatility, divided by 100, 100 and 1,000,000.
-- The opponent's are the rating and deviation their note showed at their Ticket, the numbers in
-  `rating` that both phones were shown.
+- The Opponent's are the rating and deviation in the result, the numbers both phones were shown.
 - The results are rounded to the note's units by `floor(x + 0.5)` and held to the note's ranges
   (rating 100 to 4000, deviation 30 to 350, volatility at most 0.1).
-- A **forfeit** is a loss to an opponent 400 points below the player (but not below 100), with
-  deviation 30.
 
-Several open Games combine because each enters exactly one note: a Game can be settled only into a
-note that holds its token, and that note's successor no longer holds it. The Games of one note are
-settled one at a time, each against the player's note as it then is, in whatever order they close.
+Several open Games combine because each result enters exactly one note: the note that holds its
+token, whose next note no longer holds it, and the result is removed when settled. The Games of one
+note are settled one at a time, each against the player's note as it then is, in whatever order they
+close.
 
 ### The conduct count
 
 The Relay decides a Game's conduct point for each Seat when the Game closes, from what it already
-sees, and keeps it with the Game. A Seat gets 1 when the rated Game closed by time against it and
-either:
+sees. A Seat gets 1 when the rated Game closed by time against it and either:
 
-- **abandoned**: the Relay had never sent that Seat the Opponent's latest Move, in a read or on the
-  live socket. The phone stopped asking about the Game; or
+- **abandoned**: the Relay had never sent that Seat the Opponent's latest `move` entry, in a read
+  or on the live socket. The phone stopped asking about the Game; or
 - **lost on time after a refusal**: the referee refused an entry of that Seat after the Opponent's
-  latest Move, and the Seat then ran out of time.
+  latest `move` entry, and the Seat then ran out of time.
 
 Otherwise 0, and never more than 1 for one Game. A player who read the Move and let the time run out
 is not counted: the Relay can't tell them from a slow player. The count is shown, and in v3.4 it
@@ -2649,66 +2664,76 @@ changes nothing else.
 
 ### Using a note once
 
-Every request that takes a note **uses** it: the Relay records the use and answers the next note.
-A used note is refused (`409 note_spent`) in any other request, so a phone can't go back to an older
-note to undo a loss.
+Every request that takes a note **uses** it, unless it is refused: the Relay records the use and
+answers the next note. A used note gets `409 note_spent` in any other request, so a phone can't go
+back to an older note to undo a loss.
 
-- A retry of the same request, the same note for the same use and the same Ticket or Seat, gets
-  the same next note, byte for byte, whenever it comes: Ed25519 signatures are deterministic, the id
-  is computed, and the Relay keeps the day of the first use. A retry after a rotation gets the same
-  note signed by the new key.
-- The Relay records the use before the effect (the Ticket opened, the slot given back, the Seat
-  settled), and the effect and the answer are a function of the presented note and of what the Game
-  froze at its close. A crash between any two steps is finished by the retry, and nothing counts
-  twice. A Ticket refused `429 matchmaker_full` after its note was used gives the note back.
-- The record of a use is the SHA-256 of the note's id and a digest of the request, kept until the
-  used note would have expired (its `day` + 181), then deleted. The list is bounded by the notes used
-  in 181 days.
+- **A retry gets the stored answer.** The Relay keeps, with each use, the request it was used for
+  and the answer, sealed. The request is the use (`match`, `settle` or `renew`) with, for `match`, the
+  Ticket's seat hash and, for `settle`, the token. A retry of the same request, the same note for the
+  same use and the same seat hash or token, gets the stored answer byte for byte, whenever it comes,
+  after the note's expiry and after a key rotation included. The Relay looks for a stored use first,
+  right after it has checked the note's form and signature, and before any other check.
+- **A refused request does not use the note.** A request refused at any step (`429 matchmaker_full`
+  included) leaves the note as it was. Opening a Ticket spans two parts of the Relay: it holds the
+  note for this request, opens the Ticket (or finds it), then records the use and the answer; any
+  refusal in between lets the note go again. A retry while the note is held for the same request
+  finishes it. Settling and renewing touch one part of the Relay and happen at once.
+- A use is kept until the used note's `day` + 181, then deleted. The store of uses is bounded by the
+  notes used in 181 days.
 
 ### Errors (v3.4)
 
 | Status | `code` | Meaning |
 |---|---|---|
 | 401 | `bad_note` | The note is well formed, but its `kid` is not a key the Relay accepts or its signature does not verify. |
-| 409 | `note_expired` | The note is past its `day` + 180, or its key was taken out. |
-| 409 | `note_spent` | The note was already used, by another request. |
+| 409 | `note_expired` | The note is past its `day` + 180. |
+| 409 | `note_spent` | The note was already used, or is held, for another request. |
 | 409 | `note_full` | The note already holds 5 open Games (on `POST /v3/match`). |
-| 409 | `note_not_open` | The note holds no token for this Ticket or Seat (on a cancel or a settle). |
+| 409 | `note_overdue` | The note holds a token whose result was written more than 30 days ago (see "Overdue"). |
+| 409 | `note_not_open` | The note holds no such token (on a settle). |
 
-A `note` that is not well formed, or `"new"` anywhere but `POST /v3/match`, gets `400 bad_request`.
-`POST /v3/note/settle` reuses `401 bad_seat_secret`, `404 game_not_found` for a malformed `gameId`, and
-`409 game_not_over`.
+A `note` that is not well formed, a `token` that is not 22 base64url characters of 16 bytes, or
+`"new"` anywhere but `POST /v3/match`, gets `400 bad_request`. A settle reuses `409 game_not_over`.
 
-The order of checks (v3) holds, with the note read at step 10 (its form, `400 bad_request`) and a new
-step 10a after it: `401 bad_note`, `409 note_expired`, then `409 note_full` or `409 note_not_open`.
-`409 note_spent` comes last, from the store of used notes, after the Matchmaker's or the Game's own
-checks (`404 ticket_not_found`, `409 ticket_matched`, `401 bad_seat_secret`, `409 game_not_over`) and
-before `429 matchmaker_full`.
+The order of checks (v3) holds, with the note and `token` read at step 10 (their form,
+`400 bad_request`) and these after it, in this order:
+
+1. `401 bad_note`.
+2. A stored use of this note: the stored answer for the same request, `409 note_spent` for another.
+3. `409 note_expired`.
+4. On a settle: `409 note_not_open`, `409 game_not_over`. On a Ticket: `409 note_full`.
+5. `409 note_overdue`, except for a settle of an overdue token.
+6. The request's own checks (on a Ticket, the Matchmaker's: an existing Ticket's state,
+   `429 matchmaker_full`).
 
 ### What the Relay stores (v3.4)
 
 | Where | What | Kept |
 |---|---|---|
-| A store of used notes (a Durable Object) | The SHA-256 of each used note's id, a digest of the request that used it, and the day of the use. | Until the used note's `day` + 181. |
-| The Ticket | The numbers its note showed, sealed. | As the Ticket (7 days waiting, 7 days after pairing). |
-| The Matchmaker | The seat hash of a Ticket opened with a note that expired unpaired. | 180 days after it expired. |
-| The Game | Both Seats' numbers, sealed; whether it closed rated; each Seat's conduct point; whether and by which request each Seat settled; the latest refused entry of each Seat. | With the Game (30 days after its latest entry or its close by time). |
+| The store of notes (a Durable Object) | Each use: a keyed hash of the used note's id, a keyed hash of the request, and the answer, sealed. | Until the used note's `day` + 181. |
+| The store of notes | Each result: a keyed hash of its token, the result, sealed, and the day it was written. | Until it is settled, or 211 days. |
+| The Ticket | The numbers its note showed and its token, sealed. | As the Ticket (7 days waiting, 7 days after pairing). |
+| The Game | Both Seats' numbers and tokens, sealed; each Seat's conduct facts (the latest `move` entry sent to it, its latest refused entry). | With the Game (30 days after its latest entry or its close by time). |
 
-**Sealed** means encrypted with AES-256-GCM under a key held as a Worker secret, with a fresh random
-nonce. No note, no id, no token and no stable value of a player is stored.
+A **keyed hash** is HMAC-SHA256 under the token key. **Sealed** means encrypted with AES-256-GCM under
+a key derived from a Worker secret, with a fresh random nonce. No note, no id, no token and no stable
+value of a player is stored in the clear.
 
 ### What the Relay can and cannot learn (v3.4)
 
 - From its storage, without its Worker secrets, nothing links two Games of one player. A seat hash
-  is new for every Game; a used note is stored only as the SHA-256 of its id, and the next note's id
-  needs the id itself; the numbers two Games of one player show are equal, so they are sealed.
+  is new for every Ticket. Ids are random. A use and a result are stored under keyed hashes, and
+  their contents sealed, so a reader can't compute which row belongs to which note or Game. Two Games
+  of one player show equal numbers, and those are sealed too.
 - From a request that carries a note, the Relay sees for a moment the player's exact rating,
-  deviation, volatility, `games`, `conduct`, the day of the note and the tokens of their open Games.
-  Each token, with the seat secret of a later settle, names one of that player's Games. A Relay that
-  logged these requests, or Cloudflare reading them in transit, could link a player's rated Games
-  to each other, and follow one note to the next through its `id`. That is the trust the Relay
-  already asks for every request (see "What the record still shows (v3)"); v3.4 adds what a rating
-  needs and no record.
+  deviation, volatility, `games`, `conduct`, the day of the note and the tokens of their open Games,
+  each of which it can tie to a Game. A Relay that logged these requests, or Cloudflare reading them
+  in transit, could link a player's rated Games and follow one note to the next. That is the trust the
+  Relay already asks for every request (see "What the record still shows (v3)"); v3.4 adds what a
+  rating needs and no record.
+- With its Worker secrets, a Relay that kept its storage could link a player's notes through the
+  stored answers. The secrets are in no Durable Object's storage.
 - The Opponent sees the numbers in `rating`: rating, deviation, games, conduct and open Games. Never
   the note, its id, its day or its tokens.
 - A note is a bearer value. Whoever holds it can use it once, which ends the player's use of it. The
@@ -2718,41 +2743,44 @@ nonce. No note, no id, no token and no stable value of a player is stored.
 
 A player who throws a note away, or loses it, starts again at 1500.00 with deviation 350.00:
 provisional, so their first Games move it quickly. Nothing in v3.4 identifies a player to stop it,
-and nothing will: a player with a low rating can always start over. A phone restored from a backup
-that held a note holds a used note, gets `409 note_spent`, and starts over the same way.
+and nothing will. A phone restored from a backup that held a note holds a used note, gets
+`409 note_spent`, and starts over the same way.
 
-One person with two notes can pair them and lose on purpose with one. Rating only Find an opponent
-Games makes that depend on meeting one's own Ticket. v3.4 does not prevent it.
+One person with two notes can pair them and lose on purpose with one: a note that beats a fresh
+note (1500.00, deviation 350.00) again and again reaches about 1886 after 5 Games and 2100 after 20.
+Each fresh opponent shows as provisional to everyone. Rating only Find an opponent Games makes this
+depend on meeting one's own Ticket. v3.4 does not prevent it.
 
 ### Analytics (v3.4)
 
 As v3's, with the route names `note_settle`, `note_renew` and `note_keys`, and these events, written as
 v2's events are (`blobs = [event]`, `doubles = [1]`, `indexes = [event]`): `note_new`, `note_used:<use>`
-(`match`, `cancel`, `settle`, `renew`), `note_refused:<code>`, `note_settled:<outcome>`. None names a
+(`match`, `settle`, `renew`), `note_retry`, `note_refused:<code>`, `note_settled:<outcome>`. None names a
 note, a Game, a Seat or a rating.
 
 ### What an old client or Relay sees
 
-- A 3.2, 3.1 or 3.0 client sends no note and plays unrated, and ignores `note` and `rating` in
-  answers. A Game between it and a 3.4 phone has no `rating`; the 3.4 phone settles it as `unrated`
-  to free its slot.
+- A 3.2, 3.1 or 3.0 client sends no note and plays unrated, and ignores `note`, `token` and `rating`
+  in answers. A Game between it and a 3.4 phone has no `rating`; the 3.4 phone settles it as
+  `unrated` to free its slot.
 - A 3.4 phone talking to a Relay older than 3.4 gets an answer with no `note`: it keeps its note,
   unused, and its Game is unrated. It may read `/health` for `protocol` `"3.4"` or later first,
   comparing the major and the minor as numbers.
 
 ### What the phone does with this (v3.4)
 
-- Keep one note, written before any request that sends it and replaced by every `note` an answer
-  carries, out of every backup.
-- Open a Find an opponent Ticket with its note, or `"new"` if it has none. Show its own rating from
-  its note, with "?" while it is provisional, and, while a Game it played has closed but is not yet
-  settled, show that the rating does not count it yet.
+- Keep one note, out of every backup. Send every request that carries it through one queue, one at a
+  time: write the request before sending it, and replace the note with every `note` an answer
+  carries. On a lost answer, send the same request again before any other.
+- Open a Find an opponent Ticket with its note, or `"new"` if it has none, and keep each `token` with
+  its Ticket and then its Game. If the answer to the `POST` is lost, send the same `POST` again: the
+  `GET` carries no note.
+- Show its own rating from its note, with "?" while it is provisional, and while a Game it played has
+  closed but is not yet settled, show that the rating does not count it yet.
 - Show each side's numbers from `rating` on a rated Game, and nothing on an unrated one.
-- Settle each Game whose token its note holds as soon as it reads the Game's close, and give back a
-  cancelled or expired Ticket's slot with `POST /v3/match/cancel`. Keep a Game's seat secret until
-  the Game is settled.
-- While a Ticket opened with its note is being answered, send no other request with that note.
+- Settle each token as soon as its Game or Ticket has ended, and never later than 30 days after.
 - Renew the note when it is more than 90 days old.
-- Treat `409 note_spent`, `409 note_expired` and `401 bad_note` as a lost note: start over with
-  `"new"` on the next Ticket, and tell the player their rating starts again.
+- Treat `409 note_spent`, `409 note_expired` and `401 bad_note`, when no request of its own with that
+  note is waiting for an answer, as a lost note: start over with `"new"` on the next Ticket, and tell
+  the player their rating starts again.
 - Never send a note on a Contact Invite, an Invite Code, a rematch or a fax-number Game.

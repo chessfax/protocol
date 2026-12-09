@@ -90,8 +90,3 @@ export function update(player, opponent, score) {
     volatility: clamp(roundHalfUp(next.volatility * 1e6), 1, 100000),
   };
 }
-
-/** A forfeit: a loss to an opponent 400 points below the player with deviation 30. */
-export function forfeit(player) {
-  return update(player, { rating: Math.max(10000, player.rating - 40000), deviation: 3000 }, 0);
-}

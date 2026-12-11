@@ -1,4 +1,4 @@
-# Relay protocol, v1.0, v2.0, v2.1, v3.0, v3.1, v3.2, v3.4 and v3.5
+# Relay protocol, v1.0, v2.0, v2.1, v3.0, v3.1, v3.2, v3.4, v3.5 and v3.6
 
 The contract between the Chess Tool and the Relay (ADR 0002). The Relay keeps each Correspondence
 Game's Game Events in order, stamps them with its own time, and passes them between the two Seats.
@@ -20,7 +20,9 @@ entry against the rules before it stores it (see "v3.1"); nothing a client sends
 by a Diffie-Hellman exchange, so a Relay that only passes on what it is sent can't compute the contact secret (see "v3.2"). v3.4 adds a rating for Games from Find an opponent,
 carried by the phone as a note the Relay signs, with no record per player on the Relay (see "v3.4");
 v3.3 is reserved. v3.5 lets either player cancel a Game before its
-first Move, with no Result (see "v3.5"). A Game keeps its pin whichever
+first Move, with no Result (see "v3.5"). v3.6 sends a Game lost on time that the referee judges to
+the Public Log at its close, with no wait for a `timeResult`; nothing a client sends or reads
+changes (see "v3.6"). A Game keeps its pin whichever
 major a request is sent on. The "Conventions", "Versions", "Errors" and "Endpoints" sections apply
 to all of them. The "v1.0" section is unchanged from the v1.0 spec. The "v2.0" section says what v2.0
 changes and adds, and the "v3.0" section what v3.0 changes.
@@ -1133,7 +1135,7 @@ With the creator's bearer seat secret. As v1's cancel: `200 { "cancelled": true,
 
 Every v2 Game with at least one Move enters the Public Log when its log closes, whatever the reason
 [PV6]; a Game closed by time enters it once its Result is known or the wait for it is over (see
-"Log Day and sealing"). A v2 Game that ends before White's first Move (resigned, or White ran out of
+"Log Day and sealing"), and from v3.6 at once if the Relay judges it (see "v3.6"). A v2 Game that ends before White's first Move (resigned, or White ran out of
 time) does not. The singleton `PublicLog` Durable Object (SQLite) holds it. v1 Games never enter it [PV5].
 
 **The restart [ADR 0007, PV47].** The log started again, on the deploy of ADR 0007, in a new
@@ -1193,7 +1195,8 @@ players met (code, Contact or Find an opponent), the rematch link, a `contact`, 
 - The Game Durable Object sends its entry to the `PublicLog` when its log closes. It retries, from its
   alarm, until the `PublicLog` acknowledges. The `PublicLog` stores one entry per `game`; a repeat is
   acknowledged and ignored [PV24].
-- A Game closed by time sends its entry when a `timeResult` is stored, or `TIME_RESULT_WAIT_MS`
+- A Game closed by time that the Relay does not judge (v3.6: a judged one sends its entry at the
+  close) sends its entry when a `timeResult` is stored, or `TIME_RESULT_WAIT_MS`
   (3 × 86,400,000 ms, counted from the close by time) after the close if none has been stored by
   then, whichever comes first [PV37]. `ending` stays `"time"` and `endDay` is still the day number of
   the close by time. A `timeResult` that arrives after the entry was sent is still accepted, once,
@@ -1201,9 +1204,9 @@ players met (code, Contact or Find an opponent), the rematch link, a `contact`, 
   is never deleted before its entry is acknowledged [PV24].
 - An entry's **Log Day** is the UTC date of the Game's end time [PV7] (for a Game closed by time,
   the date of the close, not of the send). If that day is already sealed, or is before `first`,
-  when the entry arrives, it goes in the earliest unsealed day [PV17]. A Game closed by time can wait
-  up to 3 days for its `timeResult`, so its entry often lands in a later Log Day than its end date;
-  the entry itself carries only day numbers.
+  when the entry arrives, it goes in the earliest unsealed day [PV17]. A Game closed by time that the
+  Relay does not judge can wait up to 3 days for its `timeResult`, so its entry often lands in a later
+  Log Day than its end date; the entry itself carries only day numbers.
 - The first Log Day, `first`, is written by the first heartbeat after the first v2 deploy: each run
   of the 5-minute Cron Trigger, after recording its beat, asks the `PublicLog` to write its
   `log_meta` row if it has none, with that beat's UTC date [PV31]. Until the row exists the
@@ -1892,7 +1895,7 @@ fragment, after `#`, never in the path or the query string. A browser never send
 In v3 two version numbers say different things, and the Relay keeps two separate lists.
 
 - The **request major** is the major in the path: how a request is sent. The Relay serves request
-  majors 1, 2 and 3, and `/health` lists them in `majors`: `[1, 2, 3]`, with `protocol` `"3.0"` (`"3.1"` from v3.1, `"3.2"` from v3.2, `"3.4"` from v3.4, `"3.5"` from v3.5).
+  majors 1, 2 and 3, and `/health` lists them in `majors`: `[1, 2, 3]`, with `protocol` `"3.0"` (`"3.1"` from v3.1, `"3.2"` from v3.2, `"3.4"` from v3.4, `"3.5"` from v3.5, `"3.6"` from v3.6).
   Retiring a request major removes it from this list ("Retiring a major").
 - The **pin** is a Game's `v`: what the Game is, its entry format and its rules. A Game may be pinned
   `"1.0"`, `"2.0"` or `"3.0"`. A Game pinned `"3.0"` has v2's entries and rules: v3.0 changes only
@@ -3103,3 +3106,42 @@ are (`blobs = [event]`, `doubles = [1]`, `indexes = [event]`). A cancelled Game 
 - Delete the Game's Contact key pair and any saved key with the Game.
 - Treat a `404 game_not_found` for a Game that holds a token as the Game's end, and settle the token as
   v3.4 says. A phone that speaks 3.4 needs this rule too once its Relay serves 3.5.
+
+## v3.6
+
+v3.6 sends a Game lost on time that the Relay judges to the Public Log at its close [PV86]. Until
+v3.6 every Game closed by time waited for a `timeResult`, or 3 days without one, before its entry was
+sent ("Log Day and sealing"), so its entry often landed on a later Log Day than the day it ended.
+Since v3.1 the entry of a judged Game already took its `result` from the time rule ("A Game closed by
+time with no timeResult (v3.1)"), so for such a Game the wait only delayed the entry.
+
+No request or answer changes shape. There is no new request, field, kind, pin, `v` or error code.
+`/health` says `protocol` `"3.6"`. A Relay that serves v3.6 serves every request of v3.5 too.
+
+### The close by time of a judged Game
+
+When a Game the Relay judges ("Which Games are judged") closes by time, the Relay takes the time rule's
+Result from the rules state at the Game's latest entry: the side that did not run out wins, or
+`"1/2-1/2"` if that side has only its king [PV68]. It sends the Game's Public Log entry with that
+`result` at once, by the same path as a Game closed any other way, so the entry's Log Day is the UTC
+date of the close unless that day is already sealed [PV17].
+
+Everything else about the close by time is v2's and v3.1's [PV36]:
+
+- `ended` is `{ "reason": "time", "side": … }`, with no `result` until a `timeResult` is stored.
+- Either phone appends its `timeResult` as before. The referee judges it: a `result` that is not the
+  time rule's gets `422 wrong_result`, so a stored `timeResult` always matches the entry already
+  sent. Once stored, its `result` is copied into `ended.result`, and another `timeResult` gets
+  `409 game_closed`.
+- The entry, once sent, never changes, and a `timeResult` stored after it sends nothing again.
+
+A Game the Relay does not judge (more than 150 Moves to rebuild, stored entries the rules refuse, or
+a rules module that fails at the close) keeps v2's wait: its entry is sent when a `timeResult` is
+stored, or 3 days after the close [PV37].
+
+### What the phone does with this (v3.6)
+
+Nothing changes. A phone reports a close by time and compares the stored `result` with its own as
+v2 says ("What the phone does with this (v2)"). The Public Log's entry for its Game may now be there
+before its `timeResult` is; as v2 already says, the phone does not compare it.
+
